@@ -28,7 +28,8 @@ export default function Login() {
     e.preventDefault();
     try {
       const res = await axios.post("http://localhost:3001/auth/login", form);
-      localStorage.setItem("token", res.data.token);
+      console.log(res.data.data.token)
+      localStorage.setItem("token", res.data.data.token);
       navigate("/dashboard");
     } catch (err) {
       setError(err.response?.data?.message || "Login gagal");
