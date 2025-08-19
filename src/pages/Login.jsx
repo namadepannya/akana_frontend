@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
-import '../index.css'
-
+import "../index.css";
+import Lottie from "lottie-react";
+import deliveryAnimation from "../assets/delivery-service.json";
+import { login } from "../services/authService";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -20,15 +21,14 @@ export default function Login() {
   const handleChange = (e) => {
     setForm({
       ...form,
-      [e.target.name]: e.target.value
+      [e.target.name]: e.target.value,
     });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const res = await axios.post("http://localhost:3001/auth/login", form);
-      console.log(res.data.data.token)
+      const res = await login(form);
       localStorage.setItem("token", res.data.data.token);
       navigate("/dashboard");
     } catch (err) {
@@ -37,19 +37,29 @@ export default function Login() {
   };
 
   return (
-    <div className="flex items-center justify-center h-screen bg-gray-100">
+    <div
+      className="flex items-center justify-center h-screen bg-cover bg-center"
+      style={{ backgroundImage: 'url("/assets/kardus.jpg")' }} // taruh gambar background 3D kamu di public/
+    >
       <form
         onSubmit={handleSubmit}
-        className="bg-white p-6 rounded-lg shadow-md w-96"
+        className="bg-[#F5E9DD] p-8 rounded-2xl shadow-lg w-96 text-center"
       >
-        <h2 className="text-2xl font-bold mb-4 text-center">Login</h2>
-        {error && <p className="text-red-500 mb-2">{error}</p>}
+        <h2 className="text-lg font-semibold mb-4 tracking-wide">
+          PT. AKANA MAKMUR SENTOSA
+        </h2>
+
+         <div className="flex justify-center items-center mb-4">
+          <Lottie animationData={deliveryAnimation} loop={true} className="w-64 h-64" />
+        </div>
+
+        {error && <p className="text-red-500 mb-3">{error}</p>}
 
         <input
-          type="email"
+          type="text"
           name="email"
-          placeholder="Email"
-          className="w-full px-3 py-2 border rounded mb-3"
+          placeholder="Username"
+          className="w-full px-3 py-2 border rounded-lg mb-4 focus:outline-none focus:ring-2 focus:ring-[#A68A64]"
           value={form.email}
           onChange={handleChange}
         />
@@ -58,14 +68,14 @@ export default function Login() {
           type="password"
           name="password"
           placeholder="Password"
-          className="w-full px-3 py-2 border rounded mb-3"
+          className="w-full px-3 py-2 border rounded-lg mb-6 focus:outline-none focus:ring-2 focus:ring-[#A68A64]"
           value={form.password}
           onChange={handleChange}
         />
 
         <button
           type="submit"
-          className="w-full bg-blue-500 text-white py-2 rounded hover:bg-blue-600"
+          className="w-full bg-[#A68A64] text-white py-2 rounded-lg font-medium hover:bg-[#8B7355] transition"
         >
           Login
         </button>
