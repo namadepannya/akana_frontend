@@ -1,13 +1,56 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import Login from "./pages/Login";
+import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
+import Sidebar from "./component/sidebar";
+
 import Dashboard from "./pages/Dashboard";
-export default function App() {
+// import MastercardPage from "./pages/MastercardPage";
+// import OrdersPage from "./pages/OrdersPage";
+import TypeBoxPage from "./pages/TypeBoxPage";
+import Login from "./pages/login";
+import PaperSpecPage from "./pages/PaperSpecPage";
+import CustomerListPage from "./pages/CustomerListPage";
+import AddCustomerPage from "./pages/AddCustomerPage";
+import EditCustomerPage from "./pages/EditCustomerPage";
+import FlutePage from "./pages/FlutePage";
+import AddFlutePage from "./pages/AddFlutePage";
+import EditFlutePage from "./pages/EditFlutePage";
+
+function AppLayout() {
+  const location = useLocation();
+
+  // Cek apakah sedang di halaman login
+  const isLoginPage = location.pathname === "/";
+
+  return (
+    <div className="flex">
+      {/* Sidebar hanya muncul kalau bukan di login */}
+      {!isLoginPage && <Sidebar />}
+
+      <main className="flex-1 bg-gray-100 min-h-screen">
+        <Routes>
+          <Route path="/" element={<Login />} />
+          <Route path="/Dashboard" element={<Dashboard />} />
+          {/* <Route path="/mastercard" element={<MastercardPage />} />
+          <Route path="/orders" element={<OrdersPage />} /> */}
+          <Route path="/typebox" element={<TypeBoxPage />} />
+          <Route path="/paperspec" element={<PaperSpecPage />} />
+           <Route path="/customers" element={<CustomerListPage />} />
+          <Route path="/customers/add" element={<AddCustomerPage />} />
+          <Route path="/customers/edit/:id" element={<EditCustomerPage />} />
+          <Route path="/flutes" element={<FlutePage />} />
+        <Route path="/flutes/add" element={<AddFlutePage />} />
+        <Route path="/flutes/edit/:id" element={<EditFlutePage />} />
+        </Routes>
+      </main>
+    </div>
+  );
+}
+
+function App() {
   return (
     <Router>
-      <Routes>
-        <Route path="/" element={<Login />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-      </Routes>
+      <AppLayout />
     </Router>
   );
 }
+
+export default App;
