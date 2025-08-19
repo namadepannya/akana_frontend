@@ -1,30 +1,45 @@
-import { useState, useEffect } from "react";
-import { getTypeBoxes } from "../services/typeBoxService";
+import { useState, useEffect, useCallback } from "react";
+import { getTypeBoxes, createTypeBox, updateTypeBox, deleteTypeBox } from "../services/typeBoxService";
 
 export const useTypeBoxes = (navigate) => {
   const [typeBoxes, setTypeBoxes] = useState([]);
   const [loading, setLoading] = useState(true);
+  const token = localStorage.getItem("token");
 
-  useEffect(() => {
-    const token = localStorage.getItem("token");
+  const fetchData = useCallback(async () => {
     if (!token) {
       navigate("/");
       return;
     }
+    setLoading(true);
+    try {
+      const boxes = await getTypeBoxes(token);
+      setTypeBoxes(boxes);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
+  }, [navigate, token]);
 
-    const fetchData = async () => {
-      try {
-        const boxes = await getTypeBoxes(token);
-        setTypeBoxes(boxes);
-      } catch (error) {
-        console.error(error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
+  useEffect(() => {
     fetchData();
-  }, [navigate]);
+  }, [fetchData]);
 
-  return { typeBoxes, loading };
+  const addBox = async (newBox) => {
+    await createTypeBox(token, newBox);
+    fetchData();
+  };
+
+  const editBox = async (code, updatedBox) => {
+    await updateTypeBox(token, code, updatedBox);
+    fetchData();
+  };
+
+  const removeBox = async (code) => {
+    await deleteTypeBox(token, code);
+    fetchData();
+  };
+
+  return { typeBoxes, loading, addBox, editBox, removeBox };
 };
