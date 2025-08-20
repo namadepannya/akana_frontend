@@ -25,7 +25,7 @@ function AppLayout() {
       {/* Sidebar hanya muncul kalau bukan di login */}
       {!isLoginPage && <Sidebar />}
 
-      <main className="flex-1 bg-gray-100 p-6 min-h-screen">
+      <main className="flex-1 bg-gray-100 min-h-screen">
         <Routes>
           <Route path="/" element={<Login />} />
           <Route path="/Dashboard" element={<Dashboard />} />

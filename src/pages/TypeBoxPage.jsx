@@ -1,14 +1,23 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTypeBoxes } from "../hooks/useTypeBoxes";
 
 export default function TypeBoxPage() {
   const navigate = useNavigate();
-  const { typeBoxes, loading, addBox, editBox, removeBox } = useTypeBoxes(navigate);
+  const { typeBoxes, pagination, loading, fetchBoxes, addBox, editBox, removeBox } =
+    useTypeBoxes(navigate);
 
   const [showModal, setShowModal] = useState(false);
   const [formData, setFormData] = useState({ code: "", description: "" });
   const [isEdit, setIsEdit] = useState(false);
+
+  const [page, setPage] = useState(1);
+  const [limit] = useState(10);
+  const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    fetchBoxes(page, limit, search);
+  }, [page, limit, search]);
 
   const handleAdd = () => {
     setFormData({ code: "", description: "" });
@@ -17,27 +26,27 @@ export default function TypeBoxPage() {
   };
 
   const handleEdit = (box) => {
-    setFormData({id:box.id,  code: box.code, description: box.description });
+    setFormData({ id: box.id, code: box.code, description: box.description });
     setIsEdit(true);
     setShowModal(true);
   };
 
-  const handleDelete = (code) => {
+  const handleDelete = (id) => {
     if (window.confirm("Yakin hapus data ini?")) {
-      removeBox(code);
+      removeBox(id, () => fetchBoxes(page, limit, search)); // refresh setelah delete
     }
   };
 
-const handleSubmit = () => {
-  if (isEdit) {
-    console.log("Updating box:", formData);
-    editBox(formData.id, { description: formData.description });
-  } else {
-    addBox(formData);
-  }
-  setShowModal(false);
-};
-
+  const handleSubmit = () => {
+    if (isEdit) {
+      editBox(formData.id, { description: formData.description }, () =>
+        fetchBoxes(page, limit, search)
+      );
+    } else {
+      addBox(formData, () => fetchBoxes(page, limit, search));
+    }
+    setShowModal(false);
+  };
 
   const handleLogout = () => {
     localStorage.removeItem("token");
@@ -48,13 +57,27 @@ const handleSubmit = () => {
     <div className="p-6">
       <div className="p-6 bg-white rounded-lg shadow">
         <div className="flex justify-between items-center mb-4">
-          <h1 className="text-xl font-bold">Type box</h1>
-          <button 
+          <h1 className="text-xl font-bold">Type Box</h1>
+          <button
             onClick={handleAdd}
             className="bg-orange-500 text-white px-4 py-2 rounded hover:bg-orange-600"
           >
             + Tambah Type Box
           </button>
+        </div>
+
+        {/* Search Bar */}
+        <div className="mb-4">
+          <input
+            type="text"
+            placeholder="Cari kode / deskripsi..."
+            value={search}
+            onChange={(e) => {
+              setPage(1);
+              setSearch(e.target.value);
+            }}
+            className="border p-2 rounded w-64"
+          />
         </div>
 
         {loading ? (
@@ -81,15 +104,42 @@ const handleSubmit = () => {
                   </td>
                 </tr>
               ))}
+              {typeBoxes.length === 0 && (
+                <tr>
+                  <td colSpan="4" className="text-center p-4 text-gray-500">
+                    Tidak ada data
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         )}
 
-        <div className="mt-4 flex justify-end">
-          <span>Halaman 1 dari 1</span>
+        {/* Pagination */}
+        <div className="mt-4 flex justify-between items-center">
+          <span>
+            Halaman {pagination.currentPage} dari {pagination.totalPages}
+          </span>
+          <div className="flex gap-2">
+            <button
+              disabled={page <= 1}
+              onClick={() => setPage(page - 1)}
+              className="px-3 py-1 bg-gray-200 rounded disabled:opacity-50"
+            >
+              Prev
+            </button>
+            <button
+              disabled={page >= pagination.totalPages}
+              onClick={() => setPage(page + 1)}
+              className="px-3 py-1 bg-gray-200 rounded disabled:opacity-50"
+            >
+              Next
+            </button>
+          </div>
         </div>
       </div>
 
+      {/* Logout */}
       <button
         onClick={handleLogout}
         className="bg-red-500 text-white px-4 py-2 rounded mt-4"
@@ -98,50 +148,55 @@ const handleSubmit = () => {
       </button>
 
       {/* Modal */}
-     {showModal && (
-  <div className="fixed inset-0 bg-black bg-opacity-20 flex items-center justify-center">
-    <div className="bg-white p-6 rounded-lg w-96 shadow-lg">
-      <h2 className="text-lg font-bold mb-4">{isEdit ? "Edit Type Box" : "Tambah Type Box"}</h2>
+      {showModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-20 flex items-center justify-center">
+          <div className="bg-white p-6 rounded-lg w-96 shadow-lg">
+            <h2 className="text-lg font-bold mb-4">
+              {isEdit ? "Edit Type Box" : "Tambah Type Box"}
+            </h2>
 
-      <div className="mb-3">
-        <label className="block text-sm font-medium">Kode Type</label>
-        <input
-          type="text"
-          value={formData.code}
-          disabled={isEdit}
-          onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-          className="w-full border p-2 rounded mt-1"
-        />
-      </div>
+            <div className="mb-3">
+              <label className="block text-sm font-medium">Kode Type</label>
+              <input
+                type="text"
+                value={formData.code}
+                disabled={isEdit}
+                onChange={(e) =>
+                  setFormData({ ...formData, code: e.target.value })
+                }
+                className="w-full border p-2 rounded mt-1"
+              />
+            </div>
 
-      <div className="mb-3">
-        <label className="block text-sm font-medium">Deskripsi</label>
-        <input
-          type="text"
-          value={formData.description}
-          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-          className="w-full border p-2 rounded mt-1"
-        />
-      </div>
+            <div className="mb-3">
+              <label className="block text-sm font-medium">Deskripsi</label>
+              <input
+                type="text"
+                value={formData.description}
+                onChange={(e) =>
+                  setFormData({ ...formData, description: e.target.value })
+                }
+                className="w-full border p-2 rounded mt-1"
+              />
+            </div>
 
-      <div className="flex justify-end gap-2">
-        <button 
-          onClick={() => setShowModal(false)} 
-          className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
-        >
-          Batal
-        </button>
-        <button 
-          onClick={handleSubmit} 
-          className="px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600"
-        >
-          Simpan
-        </button>
-      </div>
-    </div>
-  </div>
-)}
-
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setShowModal(false)}
+                className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
+              >
+                Batal
+              </button>
+              <button
+                onClick={handleSubmit}
+                className="px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600"
+              >
+                Simpan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

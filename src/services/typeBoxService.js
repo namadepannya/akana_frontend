@@ -1,15 +1,25 @@
-export const getTypeBoxes = async (token) => {
-  const response = await fetch("http://localhost:3001/typebox", {
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
-    },
-  });
+export const getTypeBoxes = async (token, page = 1, limit = 10, search = "") => {
+  const response = await fetch(
+    `http://localhost:3001/typebox?page=${page}&limit=${limit}&search=${encodeURIComponent(search)}`,
+    {
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+      },
+    }
+  );
 
   if (!response.ok) throw new Error("Gagal mengambil data");
+
   const data = await response.json();
-  return data.data;
+
+  // sekarang API return { status, message, pagination, data }
+  return {
+    items: data.data,          // array hasil query
+    pagination: data.pagination // info pagination
+  };
 };
+
 
 export const createTypeBox = async (token, newBox) => {
   const response = await fetch("http://localhost:3001/typebox", {
