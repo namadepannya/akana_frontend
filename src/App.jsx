@@ -38,7 +38,7 @@ function AppLayout() {
           <Route path="/customers/edit/:id" element={<EditCustomerPage />} />
           <Route path="/flutes" element={<FlutePage />} />
         <Route path="/flutes/add" element={<AddFlutePage />} />
-        <Route path="/flutes/edit/:id" element={<EditFlutePage />} />
+        <Route path="/flutes/edit/:id" element={<EditFlutePage />} /> 
         </Routes>
       </main>
     </div>

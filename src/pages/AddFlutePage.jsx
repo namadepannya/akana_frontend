@@ -27,7 +27,7 @@ export default function AddFlutePage() {
     const fetchTypeBoxes = async () => {
       try {
         const data = await getTypeBoxes(token);
-        setTypeBoxes(data);
+        setTypeBoxes(data.items);
       } catch (err) {
         console.error("Gagal fetch typebox:", err);
       }
@@ -81,19 +81,20 @@ export default function AddFlutePage() {
           <div>
             <label className="block mb-1">Type Box</label>
             <select
-              name="type_box_id"
-              value={form.type_box_id}
-              onChange={handleChange}
-              className="w-full border p-2 rounded"
-              required
-            >
-              <option value="">-- Pilih Type Box --</option>
-              {typeBoxes.map((tb) => (
-                <option key={tb.id} value={tb.id}>
-                  {tb.code}
-                </option>
-              ))}
-            </select>
+  name="type_box_id"
+  value={form.type_box_id}
+  onChange={handleChange}
+  className="w-full border p-2 rounded"
+  required
+>
+  <option value="">-- Pilih Type Box --</option>
+  {Array.isArray(typeBoxes) &&
+    typeBoxes.map((tb) => (
+      <option key={tb.id} value={tb.id}>
+        {tb.code}
+      </option>
+    ))}
+</select>
           </div>
 
           <div>

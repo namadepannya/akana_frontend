@@ -29,7 +29,7 @@ export default function EditFlutePage() {
     const fetchTypeBoxes = async () => {
       try {
         const data = await getTypeBoxes(token);
-        setTypeBoxes(data);
+        setTypeBoxes(data.items);
       } catch (err) {
         console.error("Gagal fetch typebox:", err);
       }
@@ -47,7 +47,7 @@ useEffect(() => {
   const fetchFlute = async () => {
     try {
       const data = await getFluteById(token, id);
-      const res = data.data;
+      const res = data.data || data;  // fallback
       console.log("Fetched flute:", res);
       setForm({
         kode_flute: res.kode_flute,

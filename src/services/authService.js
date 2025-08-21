@@ -13,3 +13,4 @@ export const register = async (form) => {
 export const logout = async () => {
   return axios.post(`${API_URL}/logout`);
 };
+
