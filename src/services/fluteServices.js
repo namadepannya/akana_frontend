@@ -1,23 +1,31 @@
-// src/services/flutesService.js
+// src/services/fluteServices.js
 
-export const getFlutes = async (token) => {
-  const response = await fetch("http://localhost:3001/flutes", {
+export const getFlutes = async (token, page = 1, limit = 10, search = "") => {
+  const query = new URLSearchParams({
+    page,
+    limit,
+    search,
+  }).toString();
+
+  const response = await fetch(`http://localhost:3001/flutes?${query}`, {
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
+      Authorization: `Bearer ${token}`,
     },
   });
 
   if (!response.ok) throw new Error("Gagal mengambil data Flute");
   const data = await response.json();
-  return data.data; // asumsi backend return { data: [...] }
+
+  // asumsi backend return { items: [], currentPage, totalPages, totalItems }
+  return data;
 };
 
 export const getFluteById = async (token, id) => {
   const response = await fetch(`http://localhost:3001/flutes/${id}`, {
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
+      Authorization: `Bearer ${token}`,
     },
   });
 
@@ -30,7 +38,7 @@ export const createFlute = async (token, newFlute) => {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
+      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify(newFlute),
   });
@@ -44,7 +52,7 @@ export const updateFlute = async (token, id, updatedFlute) => {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
+      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify(updatedFlute),
   });
@@ -57,7 +65,7 @@ export const deleteFlute = async (token, id) => {
   const response = await fetch(`http://localhost:3001/flutes/${id}`, {
     method: "DELETE",
     headers: {
-      "Authorization": `Bearer ${token}`,
+      Authorization: `Bearer ${token}`,
     },
   });
 

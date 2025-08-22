@@ -1,14 +1,24 @@
 // src/pages/FlutePage.jsx
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useFlutes } from "../hooks/useFlutes";
 
 export default function FlutePage() {
   const navigate = useNavigate();
-  const { flutes, loading, removeFlute } = useFlutes(localStorage.getItem("token"));
+  const { flutes, pagination, loading, fetchFlutes, removeFlute } =
+    useFlutes(localStorage.getItem("token"));
+
+  const [page, setPage] = useState(1);
+  const [limit] = useState(10);
+  const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    fetchFlutes(page, limit, search);
+  }, [page, limit, search]);
 
   const handleDelete = (id) => {
     if (window.confirm("Yakin hapus Flute ini?")) {
-      removeFlute(id);
+      removeFlute(id, () => fetchFlutes(page, limit, search));
     }
   };
 
@@ -28,6 +38,20 @@ export default function FlutePage() {
           >
             + Tambah Flute
           </button>
+        </div>
+
+        {/* Search Bar */}
+        <div className="mb-4">
+          <input
+            type="text"
+            placeholder="Cari kode flute / type box..."
+            value={search}
+            onChange={(e) => {
+              setPage(1);
+              setSearch(e.target.value);
+            }}
+            className="border p-2 rounded w-64"
+          />
         </div>
 
         {loading ? (
@@ -52,7 +76,10 @@ export default function FlutePage() {
             <tbody>
               {flutes.length === 0 ? (
                 <tr>
-                  <td colSpan="11" className="text-center p-4 text-gray-500 italic">
+                  <td
+                    colSpan="11"
+                    className="text-center p-4 text-gray-500 italic"
+                  >
                     Belum ada data Flute
                   </td>
                 </tr>
@@ -60,11 +87,15 @@ export default function FlutePage() {
                 flutes.map((flute, index) => (
                   <tr
                     key={flute.id}
-                    className={index % 2 === 0 ? "bg-orange-50" : "bg-orange-100"}
+                    className={
+                      index % 2 === 0 ? "bg-orange-50" : "bg-orange-100"
+                    }
                   >
                     <td className="p-2">{index + 1}</td>
                     <td className="p-2">{flute.kode_flute || "-"}</td>
-                    <td className="p-2">{flute.typeBox ? flute.typeBox.code : "-"}</td>
+                    <td className="p-2">
+                      {flute.typeBox ? flute.typeBox.code : "-"}
+                    </td>
                     <td className="p-2">{flute.joint || "-"}</td>
                     <td className="p-2">{flute.plap || "-"}</td>
                     <td className="p-2">{flute.p1 || "-"}</td>
@@ -93,8 +124,27 @@ export default function FlutePage() {
           </table>
         )}
 
-        <div className="mt-4 flex justify-end">
-          <span>Halaman 1 dari 1</span>
+        {/* Pagination */}
+        <div className="mt-4 flex justify-between items-center">
+          <span>
+            Halaman {pagination.currentPage} dari {pagination.totalPages}
+          </span>
+          <div className="flex gap-2">
+            <button
+              disabled={page <= 1}
+              onClick={() => setPage(page - 1)}
+              className="px-3 py-1 bg-gray-200 rounded disabled:opacity-50"
+            >
+              Prev
+            </button>
+            <button
+              disabled={page >= pagination.totalPages}
+              onClick={() => setPage(page + 1)}
+              className="px-3 py-1 bg-gray-200 rounded disabled:opacity-50"
+            >
+              Next
+            </button>
+          </div>
         </div>
       </div>
 
