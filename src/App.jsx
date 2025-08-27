@@ -13,6 +13,7 @@ import EditCustomerPage from "./pages/EditCustomerPage";
 import FlutePage from "./pages/FlutePage";
 import AddFlutePage from "./pages/AddFlutePage";
 import EditFlutePage from "./pages/EditFlutePage";
+import UsersPage from "./pages/UserPage";
 
 function AppLayout() {
   const location = useLocation();
@@ -39,6 +40,7 @@ function AppLayout() {
           <Route path="/flutes" element={<FlutePage />} />
         <Route path="/flutes/add" element={<AddFlutePage />} />
         <Route path="/flutes/edit/:id" element={<EditFlutePage />} /> 
+        <Route path="/users" element={<UsersPage />} />
         </Routes>
       </main>
     </div>
