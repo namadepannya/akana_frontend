@@ -1,3 +1,4 @@
+// src/components/sidebar.jsx
 import { NavLink } from "react-router-dom";
 import {
   BarChart2,
@@ -10,12 +11,67 @@ import {
   IdCard,
   UserCheck,
   Layers,
-  Archive,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 const Sidebar = () => {
   const [openMaster, setOpenMaster] = useState(false);
+  const [user, setUser] = useState(null);
+  const [loadingUser, setLoadingUser] = useState(true);
+
+  // API base (sesuaikan .env jika perlu)
+  const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:3001";
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      setLoadingUser(false);
+      setUser(null);
+      return;
+    }
+
+    const abort = new AbortController();
+    const fetchMe = async () => {
+      try {
+        setLoadingUser(true);
+        const res = await fetch(`${API_BASE}/auth/me`, {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          signal: abort.signal
+        });
+
+        if (!res.ok) {
+          // jika token invalid atau expired, hapus token
+          if (res.status === 401 || res.status === 403) {
+            localStorage.removeItem("token");
+            setUser(null);
+          }
+          setLoadingUser(false);
+          return;
+        }
+
+        const json = await res.json();
+        if (json && json.success && json.data) {
+          setUser(json.data);
+        } else {
+          setUser(null);
+        }
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          console.error("Failed to fetch /auth/me", err);
+          setUser(null);
+        }
+      } finally {
+        setLoadingUser(false);
+      }
+    };
+
+    fetchMe();
+    return () => abort.abort();
+  }, []);
 
   return (
     <div className="h-screen w-60 bg-[#F7F2EB] text-[#6B4F36] flex flex-col justify-between shadow-lg">
@@ -26,11 +82,10 @@ const Sidebar = () => {
 
       {/* Menu */}
       <nav className="flex-1 p-2 space-y-1">
-        {/* Dashboard */}
         <NavLink
           to="/"
           className={({ isActive }) =>
-            `flex items-center gap-3 p-3 rounded-lg transition-colors 
+            `flex items-center gap-3 p-3 rounded-lg transition-colors
              ${isActive ? "bg-[#6B4F36] text-white" : "hover:bg-[#6B4F36] hover:text-white"}`
           }
         >
@@ -38,11 +93,10 @@ const Sidebar = () => {
           <span>Dashboard</span>
         </NavLink>
 
-        {/* Orders */}
         <NavLink
           to="/orders"
           className={({ isActive }) =>
-            `flex items-center gap-3 p-3 rounded-lg transition-colors 
+            `flex items-center gap-3 p-3 rounded-lg transition-colors
              ${isActive ? "bg-[#6B4F36] text-white" : "hover:bg-[#6B4F36] hover:text-white"}`
           }
         >
@@ -50,77 +104,76 @@ const Sidebar = () => {
           <span>Orders</span>
         </NavLink>
 
-{/* Master Data */}
-<button
-  onClick={() => setOpenMaster(!openMaster)}
-  className="flex items-center gap-3 p-3 rounded-lg transition-colors w-full hover:bg-[#6B4F36] hover:text-white"
->
-  <FileText size={20} />
-  <span>Master Data</span>
-</button>
+        {/* Master Data */}
+        <button
+          onClick={() => setOpenMaster(!openMaster)}
+          className="flex items-center gap-3 p-3 rounded-lg transition-colors w-full hover:bg-[#6B4F36] hover:text-white"
+        >
+          <FileText size={20} />
+          <span>Master Data</span>
+        </button>
 
-<div
-  className={`ml-8 overflow-hidden transition-all duration-700 ease-in-out ${
-    openMaster ? "max-h-96 opacity-100" : "max-h-0 opacity-0"
-  }`}
->
-  <NavLink
-    to="/mastercard"
-    className={({ isActive }) =>
-      `flex items-center gap-2 p-2 rounded-md transition-colors 
-       ${isActive ? "bg-[#6B4F36] text-white" : "hover:bg-[#6B4F36] hover:text-white"}`
-    }
-  >
-    <IdCard size={16} />
-    Master Card
-  </NavLink>
-  <NavLink
-    to="/customers"
-    className={({ isActive }) =>
-      `flex items-center gap-2 p-2 rounded-md transition-colors 
-       ${isActive ? "bg-[#6B4F36] text-white" : "hover:bg-[#6B4F36] hover:text-white"}`
-    }
-  >
-    <UserCheck size={16} />
-    Customer
-  </NavLink>
-  <NavLink
-    to="/typebox"
-    className={({ isActive }) =>
-      `flex items-center gap-2 p-2 rounded-md transition-colors 
-       ${isActive ? "bg-[#6B4F36] text-white" : "hover:bg-[#6B4F36] hover:text-white"}`
-    }
-  >
-    <Box size={16} />
-    Type Box
-  </NavLink>
-  <NavLink
-    to="/flutes"
-    className={({ isActive }) =>
-      `flex items-center gap-2 p-2 rounded-md transition-colors 
-       ${isActive ? "bg-[#6B4F36] text-white" : "hover:bg-[#6B4F36] hover:text-white"}`
-    }
-  >
-    <Layers size={16} />
-    Flute
-  </NavLink>
-  <NavLink
-    to="/users"
-    className={({ isActive }) =>
-      `flex items-center gap-2 p-2 rounded-md transition-colors 
-       ${isActive ? "bg-[#6B4F36] text-white" : "hover:bg-[#6B4F36] hover:text-white"}`
-    }
-  >
-    <Users size={16} />
-    User
-  </NavLink>
-</div>
+        <div
+          className={`ml-8 overflow-hidden transition-all duration-300 ease-in-out ${
+            openMaster ? "max-h-96 opacity-100" : "max-h-0 opacity-0"
+          }`}
+        >
+          <NavLink
+            to="/mastercard"
+            className={({ isActive }) =>
+              `flex items-center gap-2 p-2 rounded-md transition-colors
+               ${isActive ? "bg-[#6B4F36] text-white" : "hover:bg-[#6B4F36] hover:text-white"}`
+            }
+          >
+            <IdCard size={16} />
+            Master Card
+          </NavLink>
+          <NavLink
+            to="/customers"
+            className={({ isActive }) =>
+              `flex items-center gap-2 p-2 rounded-md transition-colors
+               ${isActive ? "bg-[#6B4F36] text-white" : "hover:bg-[#6B4F36] hover:text-white"}`
+            }
+          >
+            <UserCheck size={16} />
+            Customer
+          </NavLink>
+          <NavLink
+            to="/typebox"
+            className={({ isActive }) =>
+              `flex items-center gap-2 p-2 rounded-md transition-colors
+               ${isActive ? "bg-[#6B4F36] text-white" : "hover:bg-[#6B4F36] hover:text-white"}`
+            }
+          >
+            <Box size={16} />
+            Type Box
+          </NavLink>
+          <NavLink
+            to="/flutes"
+            className={({ isActive }) =>
+              `flex items-center gap-2 p-2 rounded-md transition-colors
+               ${isActive ? "bg-[#6B4F36] text-white" : "hover:bg-[#6B4F36] hover:text-white"}`
+            }
+          >
+            <Layers size={16} />
+            Flute
+          </NavLink>
+          <NavLink
+            to="/users"
+            className={({ isActive }) =>
+              `flex items-center gap-2 p-2 rounded-md transition-colors
+               ${isActive ? "bg-[#6B4F36] text-white" : "hover:bg-[#6B4F36] hover:text-white"}`
+            }
+          >
+            <Users size={16} />
+            User
+          </NavLink>
+        </div>
 
-        {/* Print */}
         <NavLink
           to="/print"
           className={({ isActive }) =>
-            `flex items-center gap-3 p-3 rounded-lg transition-colors 
+            `flex items-center gap-3 p-3 rounded-lg transition-colors
              ${isActive ? "bg-[#6B4F36] text-white" : "hover:bg-[#6B4F36] hover:text-white"}`
           }
         >
@@ -131,11 +184,10 @@ const Sidebar = () => {
 
       {/* Bottom Section */}
       <div className="p-3 border-t border-gray-300 space-y-3">
-        {/* Settings */}
         <NavLink
           to="/settings"
           className={({ isActive }) =>
-            `flex items-center gap-2 p-2 rounded-lg transition-colors 
+            `flex items-center gap-2 p-2 rounded-lg transition-colors
              ${isActive ? "bg-[#6B4F36] text-white" : "hover:bg-[#6B4F36] hover:text-white"}`
           }
         >
@@ -146,13 +198,13 @@ const Sidebar = () => {
         {/* User info */}
         <div className="flex items-center gap-2 p-2 rounded-lg bg-white shadow">
           <img
-            src="https://i.pravatar.cc/40"
+            src={user?.avatar || "https://i.pravatar.cc/40"}
             alt="user"
             className="w-8 h-8 rounded-full"
           />
           <div className="text-sm">
-            <p className="font-medium">Deyuna Rusmiland</p>
-            <p className="text-gray-500 text-xs">deyuna@gmail.com</p>
+            <p className="font-medium">{loadingUser ? 'Loading...' : (user?.name || 'Guest')}</p>
+            <p className="text-gray-500 text-xs">{loadingUser ? '' : (user?.email || '')}</p>
           </div>
         </div>
       </div>
