@@ -1,3 +1,4 @@
+// hooks/useUsers.js
 import { useState, useCallback } from "react";
 import { getUsers, createUser, updateUser, deleteUser } from "../services/userService";
 
@@ -22,6 +23,8 @@ export const useUsers = (navigate) => {
       try {
         const response = await getUsers(token, page, limit, search);
         console.log("Fetched users:", response);
+
+        // 🔹 Sama kayak useTypeBoxes → pakai response.items & response.pagination
         setUsers(response.items || []);
         setPagination(
           response.pagination || { currentPage: 1, totalPages: 1, totalItems: 0 }

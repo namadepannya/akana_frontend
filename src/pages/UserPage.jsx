@@ -71,7 +71,7 @@ if (isEdit) {
           <h1 className="text-xl font-bold">User List</h1>
           <button
             onClick={handleAdd}
-            className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600"
+            className="bg-orange-500 text-white px-4 py-2 rounded hover:bg-orange-600"
           >
             + Tambah User
           </button>
@@ -95,7 +95,7 @@ if (isEdit) {
           <p>Loading...</p>
         ) : (
           <table className="w-full text-left border-collapse">
-            <thead className="bg-blue-200">
+            <thead className="bg-orange-200">
               <tr>
                 <th className="p-2">No.</th>
                 <th className="p-2">Nama</th>
@@ -106,13 +106,13 @@ if (isEdit) {
             </thead>
             <tbody>
               {users.map((user, index) => (
-                <tr key={user.id} className={index % 2 === 0 ? "bg-blue-50" : "bg-blue-100"}>
+                <tr key={user.id} className={index % 2 === 0 ? "bg-orange-50" : "bg-orange-100"}>
                   <td className="p-2">{index + 1}</td>
                   <td className="p-2">{user.name}</td>
                   <td className="p-2">{user.email}</td>
                   <td className="p-2">{user.role}</td>
                   <td className="p-2">
-                    <button onClick={() => handleEdit(user)} className="text-blue-500 mr-2">✏️</button>
+                    <button onClick={() => handleEdit(user)} className="text-orange-500 mr-2">✏️</button>
                     <button onClick={() => handleDelete(user.id)} className="text-red-500">🗑️</button>
                   </td>
                 </tr>
@@ -214,7 +214,7 @@ if (isEdit) {
               </button>
               <button
                 onClick={handleSubmit}
-                className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+                className="px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600"
               >
                 Simpan
               </button>
