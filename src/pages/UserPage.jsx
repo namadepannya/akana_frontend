@@ -18,7 +18,7 @@ export default function UserPage() {
 
   useEffect(() => {
     fetchUsers(page, limit, search);
-  }, [page, limit, search]);
+  }, [page, limit, search, fetchUsers]);
 
 // handleAdd
 const handleAdd = () => {

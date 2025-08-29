@@ -71,7 +71,7 @@ const Sidebar = () => {
 
     fetchMe();
     return () => abort.abort();
-  }, []);
+  }, [API_BASE]);
 
   return (
     <div className="h-screen w-60 bg-[#F7F2EB] text-[#6B4F36] flex flex-col justify-between shadow-lg">
