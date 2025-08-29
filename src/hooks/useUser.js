@@ -23,9 +23,7 @@ export const useUsers = (navigate) => {
         const response = await getUsers(token, page, limit, search);
         console.log("Fetched users:", response);
         setUsers(response.items || []);
-        setPagination(
-          response.pagination || { currentPage: 1, totalPages: 1, totalItems: 0 }
-        );
+        setPagination(response.pagination || { currentPage: 1, totalPages: 1, totalItems: 0 });
       } catch (error) {
         console.error(error);
       } finally {
