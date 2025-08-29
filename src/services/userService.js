@@ -1,3 +1,4 @@
+// services/userService.js
 export const getUsers = async (token, page = 1, limit = 10, search = "") => {
   const response = await fetch(
     `http://localhost:3001/users?page=${page}&limit=${limit}&search=${encodeURIComponent(search)}`,
@@ -14,13 +15,13 @@ export const getUsers = async (token, page = 1, limit = 10, search = "") => {
   const data = await response.json();
   console.log("API getUsers response:", data);
 
-  // Karena data adalah array, kembalikan seperti ini:
+  // 🔹 Samakan format dengan typeBoxService
   return {
-    items: data,          // langsung array user
-    pagination: {         // dummy pagination jika tidak ada dari API
+    items: data.data || [],             // array user
+    pagination: data.pagination || {    // info pagination dari API
       currentPage: 1,
       totalPages: 1,
-      totalItems: data.length,
+      totalItems: data.data ? data.data.length : 0,
     },
   };
 };
