@@ -1,14 +1,41 @@
 // src/pages/FlutePage.jsx
 import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
 import { useFlutes } from "../hooks/useFlutes";
 
 export default function FlutePage() {
   const navigate = useNavigate();
-  const { flutes, loading, removeFlute } = useFlutes(localStorage.getItem("token"));
+  const token = localStorage.getItem("token");
 
-  const handleDelete = (id) => {
-    if (window.confirm("Yakin hapus Flute ini?")) {
-      removeFlute(id);
+  const {
+    flutes,
+    loading,
+    removeFlute,
+    pagination,
+    page,
+    limit,
+    search,
+    setPage,
+    setSearch,
+    fetchFlutes,
+    error,
+  } = useFlutes(token, 1, 10);
+
+  const [q, setQ] = useState(search || "");
+
+  // Fetch ketika page / limit / search berubah
+  useEffect(() => {
+    fetchFlutes({ page, limit, search });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, limit, search]);
+
+  const handleDelete = async (id) => {
+    if (!window.confirm("Yakin hapus Flute ini?")) return;
+    try {
+      await removeFlute(id);
+      fetchFlutes({ page, limit, search });
+    } catch (err) {
+      alert("Gagal menghapus flute: " + (err.message || err));
     }
   };
 
@@ -20,8 +47,9 @@ export default function FlutePage() {
   return (
     <div className="p-6">
       <div className="p-6 bg-white rounded-lg shadow">
+        {/* Header + Tambah */}
         <div className="flex justify-between items-center mb-4">
-          <h1 className="text-xl font-bold">Flutes</h1>
+          <h1 className="text-xl font-bold">Flute</h1>
           <button
             onClick={() => navigate("/flutes/add")}
             className="bg-orange-500 text-white px-4 py-2 rounded hover:bg-orange-600"
@@ -30,8 +58,25 @@ export default function FlutePage() {
           </button>
         </div>
 
+        {/* Search bar */}
+        <div className="mb-4">
+          <input
+            type="text"
+            placeholder="Cari kode flute..."
+            value={q}
+            onChange={(e) => {
+              setPage(1);
+              setQ(e.target.value);
+              setSearch(e.target.value);
+            }}
+            className="border p-2 rounded w-64"
+          />
+        </div>
+
         {loading ? (
           <p>Loading...</p>
+        ) : error ? (
+          <p className="text-red-600">{error}</p>
         ) : (
           <table className="w-full text-left border-collapse">
             <thead className="bg-orange-200">
@@ -52,38 +97,47 @@ export default function FlutePage() {
             <tbody>
               {flutes.length === 0 ? (
                 <tr>
-                  <td colSpan="11" className="text-center p-4 text-gray-500 italic">
+                  <td
+                    colSpan="11"
+                    className="text-center p-4 text-gray-500 italic"
+                  >
                     Belum ada data Flute
                   </td>
                 </tr>
               ) : (
                 flutes.map((flute, index) => (
                   <tr
-                    key={flute.id}
-                    className={index % 2 === 0 ? "bg-orange-50" : "bg-orange-100"}
+                    key={flute.id || index}
+                    className={
+                      index % 2 === 0 ? "bg-orange-50" : "bg-orange-100"
+                    }
                   >
-                    <td className="p-2">{index + 1}</td>
+                    <td className="p-2">
+                      {(pagination.currentPage - 1) * limit + index + 1}
+                    </td>
                     <td className="p-2">{flute.kode_flute || "-"}</td>
-                    <td className="p-2">{flute.typeBox ? flute.typeBox.code : "-"}</td>
-                    <td className="p-2">{flute.joint || "-"}</td>
-                    <td className="p-2">{flute.plap || "-"}</td>
-                    <td className="p-2">{flute.p1 || "-"}</td>
-                    <td className="p-2">{flute.l1 || "-"}</td>
-                    <td className="p-2">{flute.p2 || "-"}</td>
-                    <td className="p-2">{flute.l2 || "-"}</td>
-                    <td className="p-2">{flute.tinggi || "-"}</td>
+                    <td className="p-2">
+                      {flute.typeBox ? flute.typeBox.code : "-"}
+                    </td>
+                    <td className="p-2">{flute.joint ?? "-"}</td>
+                    <td className="p-2">{flute.plap ?? "-"}</td>
+                    <td className="p-2">{flute.p1 ?? "-"}</td>
+                    <td className="p-2">{flute.l1 ?? "-"}</td>
+                    <td className="p-2">{flute.p2 ?? "-"}</td>
+                    <td className="p-2">{flute.l2 ?? "-"}</td>
+                    <td className="p-2">{flute.tinggi ?? "-"}</td>
                     <td className="p-2">
                       <button
                         onClick={() => navigate(`/flutes/edit/${flute.id}`)}
-                        className="bg-blue-500 text-white px-3 py-1 rounded mr-2"
+                        className="text-blue-500 mr-2"
                       >
-                        Edit
+                        ✏️
                       </button>
                       <button
                         onClick={() => handleDelete(flute.id)}
-                        className="bg-red-500 text-white px-3 py-1 rounded"
+                        className="text-red-500"
                       >
-                        Hapus
+                        🗑️
                       </button>
                     </td>
                   </tr>
@@ -93,11 +147,31 @@ export default function FlutePage() {
           </table>
         )}
 
-        <div className="mt-4 flex justify-end">
-          <span>Halaman 1 dari 1</span>
+        {/* Pagination simple seperti customer */}
+        <div className="mt-4 flex justify-between items-center">
+          <span>
+            Halaman {pagination.currentPage} dari {pagination.totalPages}
+          </span>
+          <div className="flex gap-2">
+            <button
+              disabled={page <= 1}
+              onClick={() => setPage(page - 1)}
+              className="px-3 py-1 bg-gray-200 rounded disabled:opacity-50"
+            >
+              Prev
+            </button>
+            <button
+              disabled={page >= pagination.totalPages}
+              onClick={() => setPage(page + 1)}
+              className="px-3 py-1 bg-gray-200 rounded disabled:opacity-50"
+            >
+              Next
+            </button>
+          </div>
         </div>
       </div>
 
+      {/* Logout */}
       <button
         onClick={handleLogout}
         className="bg-red-500 text-white px-4 py-2 rounded mt-4"

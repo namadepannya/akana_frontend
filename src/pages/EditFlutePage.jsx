@@ -15,11 +15,11 @@ export default function EditFlutePage() {
     type_box_id: "",
     joint: "",
     plap: "",
-    p1: 0,
-    l1: 0,
-    p2: 0,
-    l2: 0,
-    tinggi: 0,
+    p1: "",
+    l1: "",
+    p2: "",
+    l2: "",
+    tinggi: "",
   });
 
   const [loading, setLoading] = useState(false);
@@ -29,7 +29,8 @@ export default function EditFlutePage() {
     const fetchTypeBoxes = async () => {
       try {
         const data = await getTypeBoxes(token);
-        setTypeBoxes(data.items);
+        const items = data.items || data.data || data;
+        setTypeBoxes(Array.isArray(items) ? items : []);
       } catch (err) {
         console.error("Gagal fetch typebox:", err);
       }
@@ -37,47 +38,41 @@ export default function EditFlutePage() {
     fetchTypeBoxes();
   }, [token]);
 
+  const fetchOnce = useRef(false);
 
-const fetchOnce = useRef(false);
+  useEffect(() => {
+    if (fetchOnce.current) return; // skip jika sudah fetch
+    fetchOnce.current = true;
 
-useEffect(() => {
-  if (fetchOnce.current) return; // skip jika sudah fetch
-  fetchOnce.current = true;
+    const fetchFlute = async () => {
+      try {
+        const flute = await getFluteById(token, id); // returns data object
+        // flute mungkin berupa object langsung
+        const res = flute || {};
+        setForm({
+          kode_flute: res.kode_flute ?? "",
+          type_box_id: res.type_box_id ?? "",
+          joint: res.joint ?? "",
+          plap: res.plap ?? "",
+          p1: res.p1 ?? "",
+          l1: res.l1 ?? "",
+          p2: res.p2 ?? "",
+          l2: res.l2 ?? "",
+          tinggi: res.tinggi ?? "",
+        });
+      } catch (err) {
+        console.error("Gagal fetch flute:", err);
+      } finally {
+        setLoadingData(false);
+      }
+    };
 
-  const fetchFlute = async () => {
-    try {
-      const data = await getFluteById(token, id);
-      const res = data.data || data;  // fallback
-      console.log("Fetched flute:", res);
-      setForm({
-        kode_flute: res.kode_flute,
-        type_box_id: res.type_box_id,
-        joint: res.joint,
-        plap: res.plap,
-        p1: res.p1,
-        l1: res.l1,
-        p2: res.p2,
-        l2: res.l2,
-        tinggi: res.tinggi,
-      });
-    } catch (err) {
-      console.error("Gagal fetch flute:", err);
-    } finally {
-      setLoadingData(false);
-    }
-  };
-
-  fetchFlute();
-}, [id, token]);
-
+    fetchFlute();
+  }, [id, token]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    const snakeCaseName = name.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
-    setForm({
-      ...form,
-      [snakeCaseName]: value,
-    });
+    setForm((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = async (e) => {
@@ -88,7 +83,7 @@ useEffect(() => {
       alert("Flute berhasil diperbarui!");
       navigate("/flutes");
     } catch (err) {
-      alert("Gagal mengupdate flute: " + err.message);
+      alert("Gagal mengupdate flute: " + (err.message || err));
     } finally {
       setLoading(false);
     }

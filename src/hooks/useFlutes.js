@@ -1,5 +1,5 @@
 // src/hooks/useFlutes.js
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   getFlutes,
   createFlute,
@@ -7,64 +7,104 @@ import {
   deleteFlute,
 } from "../services/fluteServices";
 
-export const useFlutes = (token) => {
+export const useFlutes = (token, initialPage = 1, initialLimit = 10) => {
   const [flutes, setFlutes] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  // ambil semua flute
-  const fetchFlutes = async () => {
+  const [page, setPage] = useState(initialPage);
+  const [limit, setLimit] = useState(initialLimit);
+  const [search, setSearch] = useState("");
+
+  const [pagination, setPagination] = useState({
+    currentPage: 1,
+    totalPages: 1,
+    totalItems: 0,
+  });
+
+  const fetchFlutes = useCallback(async (opts = {}) => {
+    if (!token) return;
+    const usePage = opts.page ?? page;
+    const useLimit = opts.limit ?? limit;
+    const useSearch = opts.search ?? search;
+
     try {
       setLoading(true);
       setError(null);
-      const data = await getFlutes(token);
-      setFlutes(data);
+      const res = await getFlutes(token, usePage, useLimit, useSearch);
+      setFlutes(res.items || []);
+      setPagination({
+        currentPage: res.currentPage,
+        totalPages: res.totalPages,
+        totalItems: res.totalItems,
+      });
+      // update local page/limit/search if caller passed them
+      if (opts.page !== undefined) setPage(usePage);
+      if (opts.limit !== undefined) setLimit(useLimit);
+      if (opts.search !== undefined) setSearch(useSearch);
     } catch (err) {
       setError(err.message || "Gagal fetch data Flute");
     } finally {
       setLoading(false);
     }
-  };
+  }, [token, page, limit, search]);
 
-  // tambah flute
   const addFlute = async (newFlute) => {
     try {
+      setLoading(true);
       await createFlute(token, newFlute);
-      await fetchFlutes(); // refresh list
+      await fetchFlutes({ page }); // refresh current page
     } catch (err) {
       setError(err.message || "Gagal menambah Flute");
+      throw err;
+    } finally {
+      setLoading(false);
     }
   };
 
-  // update flute
   const editFlute = async (id, updatedFlute) => {
     try {
+      setLoading(true);
       await updateFlute(token, id, updatedFlute);
-      await fetchFlutes();
+      await fetchFlutes({ page });
     } catch (err) {
       setError(err.message || "Gagal update Flute");
+      throw err;
+    } finally {
+      setLoading(false);
     }
   };
 
-  // hapus flute
   const removeFlute = async (id) => {
     try {
+      setLoading(true);
       await deleteFlute(token, id);
-      await fetchFlutes();
+      // if last item on page removed and now page empty, go back one page (if possible)
+      await fetchFlutes({ page });
     } catch (err) {
       setError(err.message || "Gagal hapus Flute");
+      throw err;
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => {
     if (token) fetchFlutes();
-  }, [token]);
+  }, [token, fetchFlutes]);
 
   return {
     flutes,
     loading,
     error,
+    pagination,
+    page,
+    limit,
+    search,
     fetchFlutes,
+    setPage,
+    setLimit,
+    setSearch,
     addFlute,
     editFlute,
     removeFlute,

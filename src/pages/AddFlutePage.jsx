@@ -27,7 +27,9 @@ export default function AddFlutePage() {
     const fetchTypeBoxes = async () => {
       try {
         const data = await getTypeBoxes(token);
-        setTypeBoxes(data.items);
+        // toleransi terhadap beberapa bentuk respons
+        const items = data.items || data.data || data;
+        setTypeBoxes(Array.isArray(items) ? items : []);
       } catch (err) {
         console.error("Gagal fetch typebox:", err);
       }
@@ -38,13 +40,8 @@ export default function AddFlutePage() {
   const handleChange = (e) => {
     const { name, value } = e.target;
 
-    // ubah name camelCase menjadi snake_case jika perlu
-    const snakeCaseName = name.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
-
-    setForm({
-      ...form,
-      [snakeCaseName]: value,
-    });
+    // nama saat ini sudah snake_case pada input => langsung pakai
+    setForm((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = async (e) => {
@@ -55,7 +52,7 @@ export default function AddFlutePage() {
       alert("Flute berhasil ditambahkan!");
       navigate("/flutes");
     } catch (err) {
-      alert("Gagal menambah flute: " + err.message);
+      alert("Gagal menambah flute: " + (err.message || err));
     } finally {
       setLoading(false);
     }
@@ -81,20 +78,20 @@ export default function AddFlutePage() {
           <div>
             <label className="block mb-1">Type Box</label>
             <select
-  name="type_box_id"
-  value={form.type_box_id}
-  onChange={handleChange}
-  className="w-full border p-2 rounded"
-  required
->
-  <option value="">-- Pilih Type Box --</option>
-  {Array.isArray(typeBoxes) &&
-    typeBoxes.map((tb) => (
-      <option key={tb.id} value={tb.id}>
-        {tb.code}
-      </option>
-    ))}
-</select>
+              name="type_box_id"
+              value={form.type_box_id}
+              onChange={handleChange}
+              className="w-full border p-2 rounded"
+              required
+            >
+              <option value="">-- Pilih Type Box --</option>
+              {Array.isArray(typeBoxes) &&
+                typeBoxes.map((tb) => (
+                  <option key={tb.id} value={tb.id}>
+                    {tb.code}
+                  </option>
+                ))}
+            </select>
           </div>
 
           <div>
