@@ -1,7 +1,17 @@
 // src/pages/UserPage.jsx
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { useUsers } from "../hooks/useUser";
+import { useUsers } from "../hooks/useUser"; // pastikan path & nama hook konsisten
+
+// helper simple time-ago
+function timeAgo(iso) {
+  if (!iso) return 'tidak diketahui';
+  const seconds = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+  if (seconds < 60) return `${seconds} detik lalu`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} menit lalu`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)} jam lalu`;
+  return `${Math.floor(seconds / 86400)} hari lalu`;
+}
 
 export default function UserPage() {
   const navigate = useNavigate();
@@ -144,24 +154,40 @@ export default function UserPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {users.map((user, index) => (
-                    <tr key={user.id} className={index % 2 === 0 ? "bg-orange-50" : "bg-orange-100"}>
-                      <td className="p-2">{(page - 1) * limit + index + 1}</td>
-                      <td className="p-2">{user.name}</td>
-                      <td className="p-2">{user.email}</td>
-                      <td className="p-2">{user.role}</td>
-                      <td className="p-2">
-                        <button onClick={() => handleEdit(user)} className="text-orange-500 mr-2">✏️</button>
-                        <button onClick={() => openDeleteConfirm(user)} className="text-red-500">🗑️</button>
-                      </td>
-                    </tr>
-                  ))}
-                  {users.length === 0 && (
+                  {users.length === 0 ? (
                     <tr>
                       <td colSpan="5" className="text-center p-4 text-gray-500">
                         Tidak ada data
                       </td>
                     </tr>
+                  ) : (
+                    users.map((user, index) => (
+                      <tr key={user.id} className={index % 2 === 0 ? "bg-orange-50" : "bg-orange-100"}>
+                        <td className="p-2">{(page - 1) * limit + index + 1}</td>
+
+                        {/* NAME with online indicator */}
+                        <td className="p-2">
+                          <div className="flex items-center">
+                            <span
+                              title={user.online ? `Online — aktif ${timeAgo(user.last_active)}` : `Offline — terakhir aktif ${user.last_active ? timeAgo(user.last_active) : 'tidak diketahui'}`}
+                              className={`inline-block w-3 h-3 rounded-full mr-3`}
+                              style={{
+                                backgroundColor: user.online ? "#16a34a" : "#dc2626",
+                                boxShadow: user.online ? '0 0 6px rgba(16,185,129,0.25)' : 'none'
+                              }}
+                            />
+                            <span>{user.name}</span>
+                          </div>
+                        </td>
+
+                        <td className="p-2">{user.email}</td>
+                        <td className="p-2">{user.role}</td>
+                        <td className="p-2">
+                          <button onClick={() => handleEdit(user)} className="text-orange-500 mr-2">✏️</button>
+                          <button onClick={() => openDeleteConfirm(user)} className="text-red-500">🗑️</button>
+                        </td>
+                      </tr>
+                    ))
                   )}
                 </tbody>
               </table>
