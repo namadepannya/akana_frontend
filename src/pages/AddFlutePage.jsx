@@ -23,12 +23,16 @@ export default function AddFlutePage() {
 
   const [loading, setLoading] = useState(false);
 
+  // style colors (sesuai gaya Customer)
+  const labelColor = "#8B6F56";
+  const borderColor = "#CBB69A";
+  const buttonColor = "#6B4F36";
+
   useEffect(() => {
     const fetchTypeBoxes = async () => {
       try {
         const data = await getTypeBoxes(token);
-        // toleransi terhadap beberapa bentuk respons
-        const items = data.items || data.data || data;
+        const items = data?.items || data?.data || data || [];
         setTypeBoxes(Array.isArray(items) ? items : []);
       } catch (err) {
         console.error("Gagal fetch typebox:", err);
@@ -39,8 +43,6 @@ export default function AddFlutePage() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-
-    // nama saat ini sudah snake_case pada input => langsung pakai
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
@@ -49,9 +51,11 @@ export default function AddFlutePage() {
     setLoading(true);
     try {
       await createFlute(token, form);
-      alert("Flute berhasil ditambahkan!");
+      // optional: show toast / alert
+      // alert("Flute berhasil ditambahkan!");
       navigate("/flutes");
     } catch (err) {
+      console.error("Gagal menambah flute:", err);
       alert("Gagal menambah flute: " + (err.message || err));
     } finally {
       setLoading(false);
@@ -60,128 +64,200 @@ export default function AddFlutePage() {
 
   return (
     <div className="p-6">
-      <div className="p-6 bg-white rounded-lg shadow">
-        <h1 className="text-xl font-bold mb-4">Tambah Flute</h1>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block mb-1">Kode Flute</label>
-            <input
-              type="text"
-              name="kode_flute"
-              value={form.kode_flute}
-              onChange={handleChange}
-              className="w-full border p-2 rounded"
-              required
-            />
-          </div>
+      {/* Header: back arrow + title */}
+      <div className="mb-6 flex items-center gap-4">
+        <button
+          onClick={() => navigate(-1)}
+          className="p-1 rounded-full border"
+          style={{ borderColor }}
+          aria-label="Kembali"
+        >
+          <span style={{ color: labelColor, fontSize: 18 }}>‹</span>
+        </button>
+        <h1 className="text-2xl font-semibold" style={{ color: labelColor }}>
+          Tambah Flute
+        </h1>
+      </div>
 
-          <div>
-            <label className="block mb-1">Type Box</label>
-            <select
-              name="type_box_id"
-              value={form.type_box_id}
-              onChange={handleChange}
-              className="w-full border p-2 rounded"
-              required
-            >
-              <option value="">-- Pilih Type Box --</option>
-              {Array.isArray(typeBoxes) &&
-                typeBoxes.map((tb) => (
-                  <option key={tb.id} value={tb.id}>
-                    {tb.code}
-                  </option>
-                ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block mb-1">Joint</label>
-            <input
-              type="text"
-              name="joint"
-              value={form.joint}
-              onChange={handleChange}
-              className="w-full border p-2 rounded"
-            />
-          </div>
-
-          <div>
-            <label className="block mb-1">Plap</label>
-            <input
-              type="text"
-              name="plap"
-              value={form.plap}
-              onChange={handleChange}
-              className="w-full border p-2 rounded"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
+      <div className="bg-white p-6 rounded-lg shadow">
+        <form onSubmit={handleSubmit} className="relative">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Kode Flute */}
             <div>
-              <label className="block mb-1">P1</label>
+              <label className="text-xs mb-2 block" style={{ color: labelColor }}>
+                Kode Flute
+              </label>
               <input
-                type="number"
+                name="kode_flute"
+                value={form.kode_flute}
+                onChange={handleChange}
+                type="text"
+                required
+                className="w-full p-3 rounded-lg focus:outline-none"
+                style={{ border: `1px solid ${borderColor}`, background: "white" }}
+                placeholder="Masukkan kode flute"
+              />
+            </div>
+
+            {/* Type Box */}
+            <div>
+              <label className="text-xs mb-2 block" style={{ color: labelColor }}>
+                Type Box
+              </label>
+              <select
+                name="type_box_id"
+                value={form.type_box_id}
+                onChange={handleChange}
+                required
+                className="w-full p-3 rounded-lg focus:outline-none"
+                style={{ border: `1px solid ${borderColor}`, background: "white" }}
+              >
+                <option value="">-- Pilih Type Box --</option>
+                {Array.isArray(typeBoxes) &&
+                  typeBoxes.map((tb) => (
+                    <option key={tb.id} value={tb.id}>
+                      {tb.code ?? tb.kode ?? tb.name ?? `#${tb.id}`}
+                    </option>
+                  ))}
+              </select>
+            </div>
+
+            {/* Joint */}
+            <div>
+              <label className="text-xs mb-2 block" style={{ color: labelColor }}>
+                Joint
+              </label>
+              <input
+                name="joint"
+                value={form.joint}
+                onChange={handleChange}
+                type="text"
+                className="w-full p-3 rounded-lg focus:outline-none"
+                style={{ border: `1px solid ${borderColor}`, background: "white" }}
+                placeholder="Joint"
+              />
+            </div>
+
+            {/* Plap */}
+            <div>
+              <label className="text-xs mb-2 block" style={{ color: labelColor }}>
+                Plap
+              </label>
+              <input
+                name="plap"
+                value={form.plap}
+                onChange={handleChange}
+                type="text"
+                className="w-full p-3 rounded-lg focus:outline-none"
+                style={{ border: `1px solid ${borderColor}`, background: "white" }}
+                placeholder="Plap"
+              />
+            </div>
+
+            {/* P1 */}
+            <div>
+              <label className="text-xs mb-2 block" style={{ color: labelColor }}>
+                P1
+              </label>
+              <input
                 name="p1"
                 value={form.p1}
                 onChange={handleChange}
-                className="w-full border p-2 rounded"
+                type="number"
+                className="w-full p-3 rounded-lg focus:outline-none"
+                style={{ border: `1px solid ${borderColor}`, background: "white" }}
+                placeholder="P1"
               />
             </div>
+
+            {/* L1 */}
             <div>
-              <label className="block mb-1">L1</label>
+              <label className="text-xs mb-2 block" style={{ color: labelColor }}>
+                L1
+              </label>
               <input
-                type="number"
                 name="l1"
                 value={form.l1}
                 onChange={handleChange}
-                className="w-full border p-2 rounded"
+                type="number"
+                className="w-full p-3 rounded-lg focus:outline-none"
+                style={{ border: `1px solid ${borderColor}`, background: "white" }}
+                placeholder="L1"
               />
             </div>
+
+            {/* P2 */}
             <div>
-              <label className="block mb-1">P2</label>
+              <label className="text-xs mb-2 block" style={{ color: labelColor }}>
+                P2
+              </label>
               <input
-                type="number"
                 name="p2"
                 value={form.p2}
                 onChange={handleChange}
-                className="w-full border p-2 rounded"
+                type="number"
+                className="w-full p-3 rounded-lg focus:outline-none"
+                style={{ border: `1px solid ${borderColor}`, background: "white" }}
+                placeholder="P2"
               />
             </div>
+
+            {/* L2 */}
             <div>
-              <label className="block mb-1">L2</label>
+              <label className="text-xs mb-2 block" style={{ color: labelColor }}>
+                L2
+              </label>
               <input
-                type="number"
                 name="l2"
                 value={form.l2}
                 onChange={handleChange}
-                className="w-full border p-2 rounded"
+                type="number"
+                className="w-full p-3 rounded-lg focus:outline-none"
+                style={{ border: `1px solid ${borderColor}`, background: "white" }}
+                placeholder="L2"
               />
             </div>
+
+            {/* Tinggi */}
+            <div>
+              <label className="text-xs mb-2 block" style={{ color: labelColor }}>
+                Tinggi
+              </label>
+              <input
+                name="tinggi"
+                value={form.tinggi}
+                onChange={handleChange}
+                type="number"
+                className="w-full p-3 rounded-lg focus:outline-none"
+                style={{ border: `1px solid ${borderColor}`, background: "white" }}
+                placeholder="Tinggi"
+              />
+            </div>
+
+            {/* spacer untuk menjaga layout simetris */}
+            <div />
           </div>
 
-          <div>
-            <label className="block mb-1">Tinggi</label>
-            <input
-              type="number"
-              name="tinggi"
-              value={form.tinggi}
-              onChange={handleChange}
-              className="w-full border p-2 rounded"
-            />
-          </div>
-
-          <div className="flex justify-end gap-2">
+          {/* tombol Simpan bulat di kanan bawah */}
+          <div className="mt-8 flex justify-end">
             <button
               type="button"
               onClick={() => navigate("/flutes")}
-              className="px-4 py-2 bg-gray-400 text-white rounded"
+              className="rounded-full px-6 py-3 text-white shadow-lg mr-3"
+              style={{ background: "#9CA3AF", minWidth: 120 }}
             >
               Batal
             </button>
+
             <button
               type="submit"
               disabled={loading}
-              className="px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600"
+              className="rounded-full px-6 py-3 text-white shadow-lg"
+              style={{
+                background: buttonColor,
+                opacity: loading ? 0.7 : 1,
+                minWidth: 120,
+              }}
             >
               {loading ? "Menyimpan..." : "Simpan"}
             </button>
