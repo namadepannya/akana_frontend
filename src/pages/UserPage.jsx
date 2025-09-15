@@ -68,19 +68,20 @@ export default function UserPage() {
       setDeleting(true);
       const maybePromise = removeUser(selected.id, () => fetchUsers(page, limit, search));
       if (maybePromise && typeof maybePromise.then === "function") await maybePromise;
-      try { await fetchUsers(page, limit, search); } catch (e) {}
-      closeDeleteConfirm();
-    } catch (err) {
+        await fetchUsers(page, limit, search);
+        closeDeleteConfirm(); 
+      }catch (err) {
       console.error("Gagal menghapus user:", err);
       alert("Gagal menghapus user. Cek console.");
       setDeleting(false);
     }
-  };
+};
+  
 
   // handleDelete (kept for backward compatibility)
-  const handleDelete = (id) => {
-    openDeleteConfirm({ id });
-  };
+  // const handleDelete = (id) => {
+  //   openDeleteConfirm({ id });
+  // };
 
   // handleSubmit
   const handleSubmit = () => {

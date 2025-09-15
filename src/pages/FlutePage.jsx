@@ -51,11 +51,9 @@ export default function FlutePage() {
       setDeleting(true);
       // support both promise-returning or callback-style removeFlute
       const maybePromise = removeFlute(selected.id, () => fetchFlutes({ page, limit, search }));
-      if (maybePromise && typeof maybePromise.then === "function") {
-        await maybePromise;
-      }
+      if (maybePromise && typeof maybePromise.then === "function") await maybePromise;
       // ensure list refreshed (some hooks auto-refresh, some expect callback)
-      try { await fetchFlutes({ page, limit, search }); } catch (e) {}
+       await fetchFlutes({ page, limit, search });
       closeDeleteConfirm();
     } catch (err) {
       console.error("Gagal menghapus flute:", err);
