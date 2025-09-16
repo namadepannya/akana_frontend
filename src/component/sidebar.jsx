@@ -158,6 +158,16 @@ const Sidebar = () => {
             <Layers size={16} />
             Flute
           </NavLink>
+            <NavLink
+            to="/paperspec"
+            className={({ isActive }) =>
+              `flex items-center gap-2 p-2 rounded-md transition-colors
+               ${isActive ? "bg-[#6B4F36] text-white" : "hover:bg-[#6B4F36] hover:text-white"}`
+            }
+          >
+            <Package size={16} />
+            Paper Spec
+          </NavLink>
           <NavLink
             to="/users"
             className={({ isActive }) =>
