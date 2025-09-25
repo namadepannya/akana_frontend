@@ -1,7 +1,64 @@
 // src/pages/MastercardPage.jsx
 import { useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useMastercards } from "../hooks/useMastercards";
+import { 
+  getLayersByNomc, 
+  createLayers, 
+  deleteLayer,
+  getPadsByNomc, 
+  createPads, 
+  deletePad,
+  getPartisiPanjangByNomc, 
+  createPartisiPanjang, 
+  deletePartisiPanjang,
+  getPartisiLebarByNomc, 
+  createPartisiLebar, 
+  deletePartisiLebar
+} from "../services/mastercardServices";
+
+// Dummy data untuk development ketika backend offline
+const dummyMastercards = [
+  {
+    nomc: "MC001",
+    nama_barang: "Sample Box Kecil",
+    customer: { name: "PT. Customer Demo" },
+    typeBox: { code: "A1" },
+    flute: { kode_flute: "B" },
+    panjang: 30,
+    lebar: 20,
+    tinggi: 15,
+    warna_1: "Merah",
+    warna_2: "Biru",
+    joint_type: "Glue",
+    type_packing: "Tali Rafia",
+    pcs_per_ikat: 50,
+    is_lock: false,
+    layers: [],
+    pads: [],
+    partisiPanjang: [],
+    partisiLebar: []
+  },
+  {
+    nomc: "MC002", 
+    nama_barang: "Sample Box Besar",
+    customer: { name: "CV. Contoh Customer" },
+    typeBox: { code: "A2" },
+    flute: { kode_flute: "BC" },
+    panjang: 60,
+    lebar: 40,
+    tinggi: 30,
+    warna_1: "Hijau",
+    joint_type: "Stitch", 
+    type_packing: "Straping Band",
+    pcs_per_ikat: 25,
+    is_lock: true,
+    layers: [{ id: 1, ukuran: 10, qty: 5 }],
+    pads: [{ id: 1, ukuran: 15, qty: 3 }],
+    partisiPanjang: [],
+    partisiLebar: [{ id: 1, ukuran: 20, qty: 2 }]
+  }
+];
 
 export default function MastercardPage() {
   const navigate = useNavigate();
@@ -23,20 +80,110 @@ export default function MastercardPage() {
 
   const [q, setQ] = useState(search || "");
 
-  // state modal delete
+  // State untuk menampung data yang akan ditampilkan (real atau dummy)
+  const [displayData, setDisplayData] = useState([]);
+  const [displayPagination, setDisplayPagination] = useState({
+    currentPage: 1,
+    totalPages: 1,
+    totalItems: 0
+  });
+
+  // State untuk modal dan data
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [selected, setSelected] = useState(null);
   const [deleting, setDeleting] = useState(false);
-
-  // state modal detail
   const [detailOpen, setDetailOpen] = useState(false);
   const [selectedDetail, setSelectedDetail] = useState(null);
+  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [addModalType, setAddModalType] = useState('');
+  const [addForm, setAddForm] = useState({});
 
+  // State untuk additional data dengan struktur yang lebih baik
+  const [additionalData, setAdditionalData] = useState({
+    layers: [],
+    pads: [],
+    partisiPanjang: [],
+    partisiLebar: [],
+    loading: false,
+    error: null
+  });
+
+  // Effect untuk mengatur data tampilan berdasarkan ketersediaan data real
+  useEffect(() => {
+    if (error) {
+      // Jika ada error, gunakan dummy data
+      console.log('Backend offline, using dummy data for development');
+      setDisplayData(dummyMastercards);
+      setDisplayPagination({
+        currentPage: 1,
+        totalPages: 1,
+        totalItems: dummyMastercards.length
+      });
+    } else {
+      // Jika tidak ada error, gunakan data real
+      setDisplayData(mastercards);
+      setDisplayPagination(pagination);
+    }
+  }, [mastercards, pagination, error]);
+
+  // Effect untuk fetch data mastercards
   useEffect(() => {
     fetchMastercards({ page, limit, search });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, limit, search]);
+  }, [page, limit, search, fetchMastercards]);
 
+  // Fungsi untuk load additional data
+  const loadAdditionalData = useCallback(async (nomc) => {
+    if (!nomc) return;
+    
+    setAdditionalData(prev => ({ ...prev, loading: true, error: null }));
+    
+    try {
+      // Jika backend offline, kita tidak bisa load additional data
+      if (error) {
+        throw new Error('Backend offline');
+      }
+
+      const [layersRes, padsRes, partisiPanjangRes, partisiLebarRes] = await Promise.all([
+        getLayersByNomc(token, nomc),
+        getPadsByNomc(token, nomc),
+        getPartisiPanjangByNomc(token, nomc),
+        getPartisiLebarByNomc(token, nomc)
+      ]);
+      
+      setAdditionalData({
+        layers: layersRes.data || layersRes || [],
+        pads: padsRes.data || padsRes || [],
+        partisiPanjang: partisiPanjangRes.data || partisiPanjangRes || [],
+        partisiLebar: partisiLebarRes.data || partisiLebarRes || [],
+        loading: false,
+        error: null
+      });
+    } catch (err) {
+      console.error("Error loading additional data:", err);
+      // Untuk dummy data, kita bisa set additional data dari selectedDetail jika ada
+      if (selectedDetail) {
+        setAdditionalData({
+          layers: selectedDetail.layers || [],
+          pads: selectedDetail.pads || [],
+          partisiPanjang: selectedDetail.partisiPanjang || [],
+          partisiLebar: selectedDetail.partisiLebar || [],
+          loading: false,
+          error: err.message
+        });
+      } else {
+        setAdditionalData({
+          layers: [],
+          pads: [],
+          partisiPanjang: [],
+          partisiLebar: [],
+          loading: false,
+          error: err.message
+        });
+      }
+    }
+  }, [token, error, selectedDetail]);
+
+  // Handler untuk modal delete
   const openDeleteConfirm = (mc) => {
     setSelected(mc);
     setConfirmOpen(true);
@@ -48,35 +195,152 @@ export default function MastercardPage() {
     setDeleting(false);
   };
 
-  const openDetailModal = (mc) => {
+  // Handler untuk modal detail
+  const openDetailModal = async (mc) => {
     setSelectedDetail(mc);
     setDetailOpen(true);
+    await loadAdditionalData(mc.nomc);
   };
 
   const closeDetailModal = () => {
     setDetailOpen(false);
     setSelectedDetail(null);
+    setAdditionalData({
+      layers: [],
+      pads: [],
+      partisiPanjang: [],
+      partisiLebar: [],
+      loading: false,
+      error: null
+    });
   };
 
+  // Handler untuk modal tambah data
+  const openAddModal = (type) => {
+    setAddModalType(type);
+    setAddForm({});
+    setAddModalOpen(true);
+  };
+
+  const closeAddModal = () => {
+    setAddModalOpen(false);
+    setAddModalType('');
+    setAddForm({});
+  };
+
+  const handleAddFormChange = (e) => {
+    const { name, value, type } = e.target;
+    setAddForm(prev => ({ 
+      ...prev, 
+      [name]: type === 'number' ? parseFloat(value) || 0 : value 
+    }));
+  };
+
+  const handleAddSubmit = async (e) => {
+    e.preventDefault();
+    if (!selectedDetail?.nomc) return;
+
+    try {
+      // Jika backend offline, kita tidak bisa menambah data
+      if (error) {
+        throw new Error('Backend offline. Tidak dapat menambah data saat ini.');
+      }
+
+      const nomc = selectedDetail.nomc;
+      const payload = { ...addForm };
+      
+      // Validasi input
+      if (!payload.qty || payload.qty <= 0) {
+        alert('Quantity harus diisi dan lebih dari 0');
+        return;
+      }
+
+      switch (addModalType) {
+        case 'layer':
+          await createLayers(token, nomc, [payload]);
+          break;
+        case 'pad':
+          await createPads(token, nomc, [payload]);
+          break;
+        case 'partisi_panjang':
+          await createPartisiPanjang(token, nomc, [payload]);
+          break;
+        case 'partisi_lebar':
+          await createPartisiLebar(token, nomc, [payload]);
+          break;
+        default:
+          throw new Error('Tipe data tidak valid');
+      }
+
+      // Refresh data
+      await loadAdditionalData(nomc);
+      closeAddModal();
+      alert(`${addModalType.replace('_', ' ')} berhasil ditambahkan!`);
+    } catch (err) {
+      console.error("Error adding data:", err);
+      alert(`Gagal menambahkan ${addModalType.replace('_', ' ')}: ${err.message}`);
+    }
+  };
+
+  // Handler untuk hapus data tambahan
+  const handleDeleteAdditional = async (type, id) => {
+    if (!confirm(`Hapus ${type} ini?`)) return;
+    if (!selectedDetail?.nomc) return;
+
+    try {
+      // Jika backend offline, kita tidak bisa menghapus data
+      if (error) {
+        throw new Error('Backend offline. Tidak dapat menghapus data saat ini.');
+      }
+
+      switch (type) {
+        case 'layer':
+          await deleteLayer(token, id);
+          break;
+        case 'pad':
+          await deletePad(token, id);
+          break;
+        case 'partisi_panjang':
+          await deletePartisiPanjang(token, id);
+          break;
+        case 'partisi_lebar':
+          await deletePartisiLebar(token, id);
+          break;
+        default:
+          throw new Error('Tipe data tidak valid');
+      }
+
+      await loadAdditionalData(selectedDetail.nomc);
+      alert(`${type.replace('_', ' ')} berhasil dihapus!`);
+    } catch (err) {
+      console.error("Error deleting data:", err);
+      alert(`Gagal menghapus ${type.replace('_', ' ')}: ${err.message}`);
+    }
+  };
+
+  // Handler untuk hapus mastercard
   const handleConfirmDelete = async () => {
     if (!selected) return;
+    
     try {
+      // Jika backend offline, kita tidak bisa menghapus
+      if (error) {
+        throw new Error('Backend offline. Tidak dapat menghapus data saat ini.');
+      }
+
       setDeleting(true);
-      const maybePromise = removeMastercard(selected.nomc, () =>
-        fetchMastercards({ page, limit, search })
-      );
-      if (maybePromise && typeof maybePromise.then === "function")
-        await maybePromise;
+      await removeMastercard(selected.nomc);
       await fetchMastercards({ page, limit, search });
       closeDeleteConfirm();
     } catch (err) {
       console.error("Gagal menghapus master card:", err);
       alert("Gagal menghapus master card. Cek console untuk detail.");
+    } finally {
       setDeleting(false);
     }
   };
 
-  // Helper function untuk menampilkan warna
+  // Helper functions
   const displayColors = (mc) => {
     const colors = [];
     if (mc.warna_1) colors.push(mc.warna_1);
@@ -86,164 +350,256 @@ export default function MastercardPage() {
     return colors.length > 0 ? colors.join(", ") : "-";
   };
 
+  const getAddFormFields = () => {
+    const fields = [
+      {
+        name: 'ukuran',
+        label: 'Ukuran',
+        type: 'number',
+        step: '0.01',
+        required: true
+      },
+      {
+        name: 'qty',
+        label: 'Quantity',
+        type: 'number',
+        required: true
+      }
+    ];
+
+    return fields.map(field => (
+      <div key={field.name}>
+        <label className="block font-medium mb-1">{field.label}</label>
+        <input
+          type={field.type}
+          name={field.name}
+          step={field.step}
+          value={addForm[field.name] || ''}
+          onChange={handleAddFormChange}
+          className="border p-2 rounded w-full"
+          required={field.required}
+        />
+      </div>
+    ));
+  };
+
+  // Render modal tambah data
+  const renderAddModal = () => (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="absolute inset-0 bg-black opacity-30" onClick={closeAddModal} />
+      <div className="relative bg-white rounded-lg shadow-lg w-full max-w-md p-6 z-10">
+        <h3 className="text-lg font-semibold mb-4">
+          Tambah {addModalType.replace('_', ' ')}
+        </h3>
+        
+        <form onSubmit={handleAddSubmit}>
+          <div className="space-y-3">
+            {getAddFormFields()}
+          </div>
+          
+          <div className="flex gap-2 mt-6">
+            <button
+              type="submit"
+              className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600"
+            >
+              Simpan
+            </button>
+            <button
+              type="button"
+              onClick={closeAddModal}
+              className="bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400"
+            >
+              Batal
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+
+  // Render modal konfirmasi delete
+  const renderDeleteModal = () => (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="absolute inset-0 bg-black opacity-30" onClick={closeDeleteConfirm} />
+      <div className="relative bg-white rounded-lg shadow-lg w-full max-w-md p-6 z-10">
+        <h3 className="text-lg font-semibold text-red-600 mb-2">Konfirmasi Hapus</h3>
+        <p className="mb-4">
+          Hapus Master Card <strong>{selected?.nama_barang}</strong> (NoMC: {selected?.nomc})?
+        </p>
+        <div className="flex gap-2">
+          <button
+            onClick={handleConfirmDelete}
+            disabled={deleting}
+            className="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 disabled:opacity-50"
+          >
+            {deleting ? 'Menghapus...' : 'Hapus'}
+          </button>
+          <button
+            onClick={closeDeleteConfirm}
+            className="bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400"
+          >
+            Batal
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="relative">
-      <div className="p-6">
-        <div className="p-6 bg-white rounded-lg shadow">
-          {/* Header */}
-          <div className="flex justify-between items-center mb-4">
-            <h1 className="text-xl font-bold">Master Card</h1>
+    <div className="p-6">
+      <div className="bg-white rounded-lg shadow">
+        {/* Header */}
+        <div className="p-6 border-b">
+          <div className="flex justify-between items-center">
+            <h1 className="text-2xl font-bold text-gray-800">Master Card</h1>
             <button
               onClick={() => navigate("/mastercards/add")}
-              className="bg-orange-500 text-white px-4 py-2 rounded hover:bg-orange-600"
+              className="bg-orange-500 text-white px-4 py-2 rounded-lg hover:bg-orange-600 transition-colors"
             >
               + Tambah Master Card
             </button>
           </div>
+        </div>
 
-          {/* Search */}
-          <div className="mb-4">
-            <input
-              type="text"
-              placeholder="Cari NoMC / Nama Barang..."
-              value={q}
-              onChange={(e) => {
-                setPage(1);
-                setQ(e.target.value);
-                setSearch(e.target.value);
-              }}
-              className="border p-2 rounded w-64"
-            />
-          </div>
+        {/* Search */}
+        <div className="p-6 border-b">
+          <input
+            type="text"
+            placeholder="Cari NoMC / Nama Barang..."
+            value={q}
+            onChange={(e) => {
+              setPage(1);
+              setQ(e.target.value);
+              setSearch(e.target.value);
+            }}
+            className="border border-gray-300 p-2 rounded-lg w-64 focus:outline-none focus:ring-2 focus:ring-orange-500"
+          />
+        </div>
+
+        {/* Content */}
+        <div className="p-6">
+          {loading ? (
+            <div className="text-center py-8">
+              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
+              <p className="mt-2 text-gray-600">Memuat data...</p>
+            </div>
+          ) : error ? (
+            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
+              <div className="flex items-center">
+                <div className="text-yellow-500 mr-2">⚠️</div>
+                <div>
+                  <p className="text-yellow-700 font-semibold">Backend Server Offline</p>
+                  <p className="text-yellow-600 text-sm">
+                    Menampilkan data demo. Pastikan backend berjalan di port 3001 untuk data real.
+                  </p>
+                </div>
+              </div>
+            </div>
+          ) : null}
 
           {/* Table */}
-          {loading ? (
-            <p>Loading...</p>
-          ) : error ? (
-            <p className="text-red-600">{error}</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse min-w-max">
-                <thead className="bg-orange-200">
+          <div className="overflow-x-auto rounded-lg border border-gray-200">
+            <table className="w-full text-left">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="p-3 font-semibold">No.</th>
+                  <th className="p-3 font-semibold">NoMC</th>
+                  <th className="p-3 font-semibold">Customer</th>
+                  <th className="p-3 font-semibold">Nama Barang</th>
+                  <th className="p-3 font-semibold">Type Box</th>
+                  <th className="p-3 font-semibold">Flute</th>
+                  <th className="p-3 font-semibold">Ukuran</th>
+                  <th className="p-3 font-semibold">Warna</th>
+                  <th className="p-3 font-semibold">Joint</th>
+                  <th className="p-3 font-semibold">Packing</th>
+                  <th className="p-3 font-semibold">Pcs/Ikat</th>
+                  <th className="p-3 font-semibold">Layer</th>
+                  <th className="p-3 font-semibold">Pad</th>
+                  <th className="p-3 font-semibold">Partisi P</th>
+                  <th className="p-3 font-semibold">Partisi L</th>
+                  <th className="p-3 font-semibold">Lock</th>
+                  <th className="p-3 font-semibold">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {displayData.length === 0 && !loading ? (
                   <tr>
-                    <th className="p-2 whitespace-nowrap">No.</th>
-                    <th className="p-2 whitespace-nowrap">NoMC</th>
-                    <th className="p-2 whitespace-nowrap">Customer</th>
-                    <th className="p-2 whitespace-nowrap">Nama Barang</th>
-                    <th className="p-2 whitespace-nowrap">Type Box</th>
-                    <th className="p-2 whitespace-nowrap">Flute</th>
-                    <th className="p-2 whitespace-nowrap">Ukuran (P x L x T)</th>
-                    <th className="p-2 whitespace-nowrap">Warna</th>
-                    <th className="p-2 whitespace-nowrap">Joint</th>
-                    <th className="p-2 whitespace-nowrap">Packing</th>
-                    <th className="p-2 whitespace-nowrap">Pcs/Ikat</th>
-                    <th className="p-2 whitespace-nowrap">Lock</th>
-                    <th className="p-2 whitespace-nowrap">Action</th>
+                    <td colSpan="17" className="p-4 text-center text-gray-500">
+                      {error ? "Tidak dapat memuat data dari server" : "Belum ada data Master Card"}
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {mastercards.length === 0 ? (
-                    <tr>
-                      <td
-                        colSpan="13"
-                        className="text-center p-4 text-gray-500 italic"
-                      >
-                        Belum ada data Master Card
+                ) : (
+                  displayData.map((mc, index) => (
+                    <tr key={mc.nomc} className="border-t hover:bg-gray-50">
+                      <td className="p-3">{(displayPagination.currentPage - 1) * limit + index + 1}</td>
+                      <td className="p-3 font-medium">{mc.nomc}</td>
+                      <td className="p-3">{mc.customer?.name || "-"}</td>
+                      <td className="p-3">{mc.nama_barang}</td>
+                      <td className="p-3">{mc.typeBox?.code || "-"}</td>
+                      <td className="p-3">{mc.flute?.kode_flute || "-"}</td>
+                      <td className="p-3">{mc.panjang || 0} × {mc.lebar || 0} × {mc.tinggi || 0}</td>
+                      <td className="p-3" title={displayColors(mc)}>
+                        <span className="truncate block max-w-24">{displayColors(mc)}</span>
+                      </td>
+                      <td className="p-3">{mc.joint_type || "-"}</td>
+                      <td className="p-3">{mc.type_packing || "-"}</td>
+                      <td className="p-3">{mc.pcs_per_ikat || "-"}</td>
+                      <td className="p-3 text-center">{mc.layers?.length || 0}</td>
+                      <td className="p-3 text-center">{mc.pads?.length || 0}</td>
+                      <td className="p-3 text-center">{mc.partisiPanjang?.length || 0}</td>
+                      <td className="p-3 text-center">{mc.partisiLebar?.length || 0}</td>
+                      <td className="p-3 text-center">{mc.is_lock ? "🔒" : "🔓"}</td>
+                      <td className="p-3">
+                        <div className="flex gap-1">
+                          <button
+                            onClick={() => openDetailModal(mc)}
+                            className="p-1 text-green-600 hover:text-green-800 transition-colors"
+                            title="Detail"
+                          >
+                            👁️
+                          </button>
+                          <button
+                            onClick={() => navigate(`/mastercards/edit/${mc.nomc}`)}
+                            className="p-1 text-blue-600 hover:text-blue-800 transition-colors"
+                            title="Edit"
+                          >
+                            ✏️
+                          </button>
+                          <button
+                            onClick={() => openDeleteConfirm(mc)}
+                            className="p-1 text-red-600 hover:text-red-800 transition-colors"
+                            title="Hapus"
+                          >
+                            🗑️
+                          </button>
+                        </div>
                       </td>
                     </tr>
-                  ) : (
-                    mastercards.map((mc, index) => (
-                      <tr
-                        key={mc.nomc || index}
-                        className={
-                          index % 2 === 0 ? "bg-orange-50" : "bg-orange-100"
-                        }
-                      >
-                        <td className="p-2">
-                          {(pagination.currentPage - 1) * limit + index + 1}
-                        </td>
-                        <td className="p-2 font-medium">{mc.nomc}</td>
-                        <td className="p-2">
-                          {mc.customer ? mc.customer.name : "-"}
-                        </td>
-                        <td className="p-2">{mc.nama_barang}</td>
-                        <td className="p-2">
-                          {mc.typeBox ? mc.typeBox.code : "-"}
-                        </td>
-                        <td className="p-2">
-                          {mc.flute ? mc.flute.kode_flute : "-"}
-                        </td>
-                        <td className="p-2">
-                          {mc.panjang || 0} x {mc.lebar || 0} x {mc.tinggi || 0}
-                        </td>
-                        <td className="p-2 max-w-24 truncate" title={displayColors(mc)}>
-                          {displayColors(mc)}
-                        </td>
-                        <td className="p-2">{mc.joint_type || "-"}</td>
-                        <td className="p-2">{mc.type_packing || "-"}</td>
-                        <td className="p-2">{mc.pcs_per_ikat || "-"}</td>
-                        <td className="p-2 text-center">
-                          {mc.is_lock ? "🔒" : "🔓"}
-                        </td>
-                        <td className="p-2">
-                          <div className="flex gap-1">
-                            <button
-                              onClick={() => openDetailModal(mc)}
-                              className="text-green-600 hover:text-green-800 p-1"
-                              title="Detail"
-                            >
-                              👁️
-                            </button>
-                            <button
-                              onClick={() =>
-                                navigate(`/mastercards/edit/${mc.nomc}`)
-                              }
-                              className="text-blue-600 hover:text-blue-800 p-1"
-                              title="Edit"
-                            >
-                              ✏️
-                            </button>
-                            <button
-                              onClick={() =>
-                                openDeleteConfirm({
-                                  nomc: mc.nomc,
-                                  nama_barang: mc.nama_barang,
-                                })
-                              }
-                              className="text-red-600 hover:text-red-800 p-1"
-                              title="Hapus"
-                            >
-                              🗑️
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          )}
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
 
           {/* Pagination */}
-          <div className="mt-4 flex justify-between items-center">
+          <div className="flex justify-between items-center mt-4">
             <span className="text-sm text-gray-600">
-              Menampilkan {((pagination.currentPage - 1) * limit) + 1} - {Math.min(pagination.currentPage * limit, pagination.totalItems)} dari {pagination.totalItems} data
+              Menampilkan {((displayPagination.currentPage - 1) * limit) + 1} - {Math.min(displayPagination.currentPage * limit, displayPagination.totalItems)} dari {displayPagination.totalItems} data
             </span>
             <div className="flex gap-2">
               <button
-                disabled={page <= 1}
-                onClick={() => setPage(page - 1)}
+                disabled={displayPagination.currentPage <= 1}
+                onClick={() => setPage(displayPagination.currentPage - 1)}
                 className="px-3 py-1 bg-gray-200 rounded disabled:opacity-50 hover:bg-gray-300"
               >
                 Prev
               </button>
               <span className="px-3 py-1 bg-orange-100 rounded">
-                {pagination.currentPage} / {pagination.totalPages}
+                {displayPagination.currentPage} / {displayPagination.totalPages}
               </span>
               <button
-                disabled={page >= pagination.totalPages}
-                onClick={() => setPage(page + 1)}
+                disabled={displayPagination.currentPage >= displayPagination.totalPages}
+                onClick={() => setPage(displayPagination.currentPage + 1)}
                 className="px-3 py-1 bg-gray-200 rounded disabled:opacity-50 hover:bg-gray-300"
               >
                 Next
@@ -255,143 +611,109 @@ export default function MastercardPage() {
 
       {/* Modal Detail */}
       {detailOpen && selectedDetail && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div
-            className="absolute inset-0 bg-black opacity-30"
-            onClick={closeDetailModal}
-          />
-          <div className="relative bg-white rounded-lg shadow-lg w-full max-w-2xl p-6 z-10 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold">Detail Master Card</h3>
-              <button
-                onClick={closeDetailModal}
-                className="text-gray-500 hover:text-gray-700 text-xl"
-              >
-                ×
-              </button>
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black opacity-30" onClick={closeDetailModal} />
+          <div className="relative bg-white rounded-lg shadow-lg w-full max-w-4xl max-h-[90vh] overflow-y-auto z-10">
+            <div className="sticky top-0 bg-white border-b p-6">
+              <div className="flex justify-between items-center">
+                <h2 className="text-xl font-bold">Detail Master Card - {selectedDetail.nomc}</h2>
+                <button
+                  onClick={closeDetailModal}
+                  className="text-gray-500 hover:text-gray-700 text-2xl"
+                >
+                  ×
+                </button>
+              </div>
             </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-              <div>
-                <strong>NoMC:</strong> {selectedDetail.nomc}
+
+            <div className="p-6">
+              {/* Data Utama */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div><strong>NoMC:</strong> {selectedDetail.nomc}</div>
+                <div><strong>Customer:</strong> {selectedDetail.customer?.name || "-"}</div>
+                <div className="md:col-span-2"><strong>Nama Barang:</strong> {selectedDetail.nama_barang}</div>
+                <div><strong>Type Box:</strong> {selectedDetail.typeBox?.code || "-"}</div>
+                <div><strong>Flute:</strong> {selectedDetail.flute?.kode_flute || "-"}</div>
+                <div><strong>Ukuran:</strong> {selectedDetail.panjang} × {selectedDetail.lebar} × {selectedDetail.tinggi}</div>
+                <div><strong>Joint Type:</strong> {selectedDetail.joint_type || "-"}</div>
+                <div><strong>Type Packing:</strong> {selectedDetail.type_packing || "-"}</div>
+                <div><strong>Pcs per Ikat:</strong> {selectedDetail.pcs_per_ikat || "-"}</div>
+                <div><strong>Status:</strong> {selectedDetail.is_lock ? "🔒 Terkunci" : "🔓 Tidak Terkunci"}</div>
               </div>
-              <div>
-                <strong>Customer:</strong> {selectedDetail.customer?.name || "-"}
-              </div>
-              <div className="md:col-span-2">
-                <strong>Nama Barang:</strong> {selectedDetail.nama_barang}
-              </div>
-              <div>
-                <strong>Type Box:</strong> {selectedDetail.typeBox?.code || "-"}
-              </div>
-              <div>
-                <strong>Flute:</strong> {selectedDetail.flute?.kode_flute || "-"}
-              </div>
-              <div>
-                <strong>Ukuran:</strong> {selectedDetail.panjang || 0} x {selectedDetail.lebar || 0} x {selectedDetail.tinggi || 0}
-              </div>
-              <div>
-                <strong>Jumlah Warna:</strong> {selectedDetail.colors_count || 0}
-              </div>
-              
-              {/* Detail Warna */}
-              {selectedDetail.colors_count > 0 && (
-                <div className="md:col-span-2">
-                  <strong>Detail Warna:</strong>
-                  <div className="mt-1 grid grid-cols-2 gap-2">
-                    {selectedDetail.warna_1 && (
-                      <span className="bg-gray-100 px-2 py-1 rounded text-xs">
-                        Warna 1: {selectedDetail.warna_1}
-                      </span>
-                    )}
-                    {selectedDetail.warna_2 && (
-                      <span className="bg-gray-100 px-2 py-1 rounded text-xs">
-                        Warna 2: {selectedDetail.warna_2}
-                      </span>
-                    )}
-                    {selectedDetail.warna_3 && (
-                      <span className="bg-gray-100 px-2 py-1 rounded text-xs">
-                        Warna 3: {selectedDetail.warna_3}
-                      </span>
-                    )}
-                    {selectedDetail.warna_4 && (
-                      <span className="bg-gray-100 px-2 py-1 rounded text-xs">
-                        Warna 4: {selectedDetail.warna_4}
-                      </span>
-                    )}
-                  </div>
+
+              {/* Warna */}
+              <div className="mb-6">
+                <h3 className="font-semibold mb-2">Warna:</h3>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                  {selectedDetail.warna_1 && <span className="bg-gray-100 px-3 py-1 rounded">Warna 1: {selectedDetail.warna_1}</span>}
+                  {selectedDetail.warna_2 && <span className="bg-gray-100 px-3 py-1 rounded">Warna 2: {selectedDetail.warna_2}</span>}
+                  {selectedDetail.warna_3 && <span className="bg-gray-100 px-3 py-1 rounded">Warna 3: {selectedDetail.warna_3}</span>}
+                  {selectedDetail.warna_4 && <span className="bg-gray-100 px-3 py-1 rounded">Warna 4: {selectedDetail.warna_4}</span>}
                 </div>
-              )}
-              
-              {/* Paper Details */}
-              <div>
-                <strong>Inner Paper:</strong> {selectedDetail.innerPaper?.code || "-"}
               </div>
-              <div>
-                <strong>Medium Paper:</strong> {selectedDetail.mediumPaper?.code || "-"}
-              </div>
-              <div>
-                <strong>Outer Paper:</strong> {selectedDetail.outerPaper?.code || "-"}
-              </div>
-              <div>
-                <strong>Joint Type:</strong> {selectedDetail.joint_type || "-"}
-              </div>
-              <div>
-                <strong>Type Packing:</strong> {selectedDetail.type_packing || "-"}
-              </div>
-              <div>
-                <strong>Pcs per Ikat:</strong> {selectedDetail.pcs_per_ikat || "-"}
-              </div>
-              <div>
-                <strong>Status Lock:</strong> {selectedDetail.is_lock ? "🔒 Terkunci" : "🔓 Tidak Terkunci"}
+
+              {/* Data Tambahan */}
+              <div className="border-t pt-6">
+                <h3 className="font-semibold mb-4">Data Tambahan</h3>
+                
+                {additionalData.loading ? (
+                  <p>Memuat data tambahan...</p>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {['layers', 'pads', 'partisiPanjang', 'partisiLebar'].map((type) => (
+                      <div key={type} className="border rounded-lg p-4">
+                        <div className="flex justify-between items-center mb-3">
+                          <h4 className="font-medium capitalize">{type.replace(/([A-Z])/g, ' $1')}</h4>
+                          {/* Tombol tambah hanya ditampilkan jika backend online */}
+                          {!error && (
+                            <button
+                              onClick={() => openAddModal(type)}
+                              className="text-sm bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600"
+                            >
+                              + Tambah
+                            </button>
+                          )}
+                        </div>
+                        
+                        {additionalData[type].length === 0 ? (
+                          <p className="text-gray-500 text-sm">Belum ada data</p>
+                        ) : (
+                          <div className="space-y-2">
+                            {additionalData[type].map((item, idx) => (
+                              <div key={item.id || idx} className="bg-gray-50 p-3 rounded flex justify-between items-center">
+                                <div>
+                                  <div><strong>Ukuran:</strong> {item.ukuran || "-"}</div>
+                                  <div><strong>Qty:</strong> {item.qty || "-"}</div>
+                                </div>
+                                {/* Tombol hapus hanya ditampilkan jika backend online */}
+                                {!error && (
+                                  <button
+                                    onClick={() => handleDeleteAdditional(type, item.id)}
+                                    className="text-red-600 hover:text-red-800 p-1"
+                                    title="Hapus"
+                                  >
+                                    🗑️
+                                  </button>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* Modal Delete */}
-      {confirmOpen && selected && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div
-            className="absolute inset-0 bg-black opacity-30"
-            onClick={closeDeleteConfirm}
-          />
-          <div className="relative bg-white rounded-lg shadow-lg w-96 p-5 z-10">
-            <h3 className="text-lg font-semibold mb-2">
-              Hapus Master Card yang dipilih?
-            </h3>
-            <p className="text-sm text-gray-600 mb-4">
-              Master Card <span className="font-medium">"{selected.nomc}"</span>{" "}
-              akan dihapus secara permanen.
-            </p>
-            <div className="flex justify-end gap-3">
-              <button
-                onClick={closeDeleteConfirm}
-                className="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300"
-                disabled={deleting}
-              >
-                Batal
-              </button>
-              <button
-                onClick={handleConfirmDelete}
-                className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
-                disabled={deleting}
-              >
-                {deleting ? "Menghapus..." : "Hapus"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Modal Tambah Data */}
+      {addModalOpen && renderAddModal()}
+
+      {/* Modal Konfirmasi Hapus */}
+      {confirmOpen && renderDeleteModal()}
     </div>
   );
 }

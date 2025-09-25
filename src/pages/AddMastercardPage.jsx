@@ -1,24 +1,166 @@
 // src/pages/AddMastercardPage.jsx
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { useMastercards } from "../hooks/useMastercards";
-// import service tambahan untuk ambil data customer, typebox, flute, paper
 import {
   getCustomers,
   getTypeBoxes,
   getFlutes,
   getPaperSpecs,
+  createMastercardComplete,
   JOINT_TYPE_OPTIONS, 
   TYPE_PACKING_OPTIONS, 
   WARNA_OPTIONS 
 } from "../services/mastercardServices";
 
+// ✅ PERBAIKAN: Pindahkan OptionalItemForm ke luar component utama
+const OptionalItemForm = ({ 
+  // type, 
+  items, 
+  onAdd, 
+  onRemove, 
+  onUpdate,
+  title,
+  flutes,
+  papers
+}) => {
+  return (
+    <div className="border rounded-lg p-4 bg-gray-50">
+      <div className="flex justify-between items-center mb-3">
+        <h3 className="font-medium text-gray-700">{title}</h3>
+        <button
+          type="button"
+          onClick={onAdd}
+          className="bg-green-500 text-white px-3 py-1 rounded text-sm hover:bg-green-600"
+        >
+          + Tambah {title}
+        </button>
+      </div>
+      
+      {items.length === 0 ? (
+        <p className="text-gray-500 text-sm">Belum ada data {title.toLowerCase()}. Klik "Tambah {title}" jika diperlukan.</p>
+      ) : (
+        <div className="space-y-4">
+          {items.map((item, index) => (
+            <div key={index} className="bg-white p-4 rounded border">
+              <div className="flex justify-between items-center mb-3">
+                <span className="font-medium">{title} #{index + 1}</span>
+                <button
+                  type="button"
+                  onClick={() => onRemove(index)}
+                  className="bg-red-500 text-white px-2 py-1 rounded text-sm hover:bg-red-600"
+                >
+                  Hapus
+                </button>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {/* Ukuran */}
+                <div>
+                  <label className="block font-medium text-sm">Ukuran (mm)</label>
+                  <input
+                    type="number"
+                    value={item.ukuran}
+                    onChange={(e) => onUpdate(index, 'ukuran', e.target.value)}
+                    className="border p-2 rounded w-full"
+                    placeholder="Contoh: 150"
+                    min="0"
+                  />
+                </div>
+
+                {/* Quantity */}
+                <div>
+                  <label className="block font-medium text-sm">Quantity</label>
+                  <input
+                    type="number"
+                    value={item.qty}
+                    onChange={(e) => onUpdate(index, 'qty', e.target.value)}
+                    className="border p-2 rounded w-full"
+                    placeholder="Jumlah per box"
+                    min="0"
+                  />
+                </div>
+
+                {/* Flute */}
+                <div>
+                  <label className="block font-medium text-sm">Flute</label>
+                  <select
+                    value={item.flutes_id}
+                    onChange={(e) => onUpdate(index, 'flutes_id', e.target.value)}
+                    className="border p-2 rounded w-full"
+                  >
+                    <option value="">-- Pilih Flute --</option>
+                    {flutes.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.kode_flute}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Inner Paper */}
+                <div>
+                  <label className="block font-medium text-sm">Inner Paper</label>
+                  <select
+                    value={item.inner_paper_id}
+                    onChange={(e) => onUpdate(index, 'inner_paper_id', e.target.value)}
+                    className="border p-2 rounded w-full"
+                  >
+                    <option value="">-- Pilih Paper --</option>
+                    {papers.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.code ? `${p.code} - ${p.paper_type || ''}` : p.name || `Paper ${p.id}`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Medium Paper */}
+                <div>
+                  <label className="block font-medium text-sm">Medium Paper</label>
+                  <select
+                    value={item.medium_paper_id}
+                    onChange={(e) => onUpdate(index, 'medium_paper_id', e.target.value)}
+                    className="border p-2 rounded w-full"
+                  >
+                    <option value="">-- Pilih Paper --</option>
+                    {papers.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.code ? `${p.code} - ${p.paper_type || ''}` : p.name || `Paper ${p.id}`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Outer Paper */}
+                <div>
+                  <label className="block font-medium text-sm">Outer Paper</label>
+                  <select
+                    value={item.outer_paper_id}
+                    onChange={(e) => onUpdate(index, 'outer_paper_id', e.target.value)}
+                    className="border p-2 rounded w-full"
+                  >
+                    <option value="">-- Pilih Paper --</option>
+                    {papers.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.code ? `${p.code} - ${p.paper_type || ''}` : p.name || `Paper ${p.id}`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 export default function AddMastercardPage() {
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
-  const { addMastercard } = useMastercards(token);
 
-  // state form
+  // state form mastercard + data opsional
   const [form, setForm] = useState({
     nomc: "",
     customer_id: "",
@@ -41,44 +183,42 @@ export default function AddMastercardPage() {
     pcs_per_ikat: ""
   });
 
+  // State untuk data opsional dengan struktur yang benar
+  const [layers, setLayers] = useState([]);
+  const [pads, setPads] = useState([]);
+  const [partisiPanjang, setPartisiPanjang] = useState([]);
+  const [partisiLebar, setPartisiLebar] = useState([]);
+
   // state dropdown
   const [customers, setCustomers] = useState([]);
   const [typeBoxes, setTypeBoxes] = useState([]);
   const [flutes, setFlutes] = useState([]);
   const [papers, setPapers] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   // ambil data dropdown
   useEffect(() => {
     (async () => {
       try {
+        setLoading(true);
         const customersResponse = await getCustomers(token);
         const typeBoxesResponse = await getTypeBoxes(token);
         const flutesResponse = await getFlutes(token);
         const papersResponse = await getPaperSpecs(token);
 
-        // Handle response berdasarkan struktur controller
-        // Customer & TypeBox: { status, message, data, pagination }
-        setCustomers(customersResponse.data || []);
-        setTypeBoxes(typeBoxesResponse.data || []);
-        
-        // Flute: { success, message, items }
-        setFlutes(flutesResponse.items || []);
-        
-        // PaperSpec: array langsung
-        setPapers(Array.isArray(papersResponse) ? papersResponse : []);
+        setCustomers(Array.isArray(customersResponse) ? customersResponse : customersResponse.data || []);
+        setTypeBoxes(Array.isArray(typeBoxesResponse) ? typeBoxesResponse : typeBoxesResponse.data || []);
+        setFlutes(Array.isArray(flutesResponse) ? flutesResponse : flutesResponse.items || flutesResponse.data || []);
+        setPapers(Array.isArray(papersResponse) ? papersResponse : papersResponse.data || []);
 
-        console.log("Data loaded:", {
-          customers: customersResponse,
-          typeBoxes: typeBoxesResponse,
-          flutes: flutesResponse,
-          papers: papersResponse
-        });
       } catch (err) {
         console.error("Gagal fetch dropdown:", err);
         setCustomers([]);
         setTypeBoxes([]);
         setFlutes([]);
         setPapers([]);
+      } finally {
+        setLoading(false);
       }
     })();
   }, [token]);
@@ -88,16 +228,133 @@ export default function AddMastercardPage() {
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
+  // Handler untuk data opsional dengan struktur yang benar
+  const addLayer = () => {
+    setLayers(prev => [...prev, { 
+      ukuran: '', 
+      qty: '', 
+      flutes_id: '', 
+      inner_paper_id: '', 
+      medium_paper_id: '', 
+      outer_paper_id: '' 
+    }]);
+  };
+
+  const removeLayer = (index) => {
+    setLayers(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const updateLayer = (index, field, value) => {
+    setLayers(prev => prev.map((layer, i) => 
+      i === index ? { ...layer, [field]: value } : layer
+    ));
+  };
+
+  const addPad = () => {
+    setPads(prev => [...prev, { 
+      ukuran: '', 
+      qty: '', 
+      flutes_id: '', 
+      inner_paper_id: '', 
+      medium_paper_id: '', 
+      outer_paper_id: '' 
+    }]);
+  };
+
+  const removePad = (index) => {
+    setPads(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const updatePad = (index, field, value) => {
+    setPads(prev => prev.map((pad, i) => 
+      i === index ? { ...pad, [field]: value } : pad
+    ));
+  };
+
+  const addPartisiPanjang = () => {
+    setPartisiPanjang(prev => [...prev, { 
+      ukuran: '', 
+      qty: '', 
+      flutes_id: '', 
+      inner_paper_id: '', 
+      medium_paper_id: '', 
+      outer_paper_id: '' 
+    }]);
+  };
+
+  const removePartisiPanjang = (index) => {
+    setPartisiPanjang(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const updatePartisiPanjang = (index, field, value) => {
+    setPartisiPanjang(prev => prev.map((partisi, i) => 
+      i === index ? { ...partisi, [field]: value } : partisi
+    ));
+  };
+
+  const addPartisiLebar = () => {
+    setPartisiLebar(prev => [...prev, { 
+      ukuran: '', 
+      qty: '', 
+      flutes_id: '', 
+      inner_paper_id: '', 
+      medium_paper_id: '', 
+      outer_paper_id: '' 
+    }]);
+  };
+
+  const removePartisiLebar = (index) => {
+    setPartisiLebar(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const updatePartisiLebar = (index, field, value) => {
+    setPartisiLebar(prev => prev.map((partisi, i) => 
+      i === index ? { ...partisi, [field]: value } : partisi
+    ));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await addMastercard(form, () => navigate("/mastercards"));
+      if (!form.nomc || !form.customer_id || !form.nama_barang) {
+        alert("NoMC, Customer, dan Nama Barang wajib diisi!");
+        return;
+      }
+
+      // ✅ PERBAIKAN: Filter data opsional yang memiliki ukuran atau qty (bukan jumlah_layer)
+      const filteredLayers = layers.filter(layer => layer.ukuran || layer.qty);
+      const filteredPads = pads.filter(pad => pad.ukuran || pad.qty);
+      const filteredPartisiPanjang = partisiPanjang.filter(partisi => partisi.ukuran || partisi.qty);
+      const filteredPartisiLebar = partisiLebar.filter(partisi => partisi.ukuran || partisi.qty);
+
+      const completeData = {
+        mastercard: form,
+        layers: filteredLayers,
+        pads: filteredPads,
+        partisiPanjang: filteredPartisiPanjang,
+        partisiLebar: filteredPartisiLebar
+      };
+
+      console.log("Data yang akan dikirim:", completeData);
+
+      await createMastercardComplete(token, completeData);
       alert("Master Card berhasil ditambahkan!");
+      navigate("/mastercards");
     } catch (err) {
       alert("Gagal menambahkan Master Card. Cek console.");
       console.error(err);
     }
   };
+
+  if (loading) {
+    return (
+      <div className="p-6">
+        <div className="bg-white p-6 rounded shadow">
+          <p>Loading data dropdown...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-6">
@@ -107,7 +364,7 @@ export default function AddMastercardPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* NoMC */}
           <div>
-            <label className="block font-medium">NoMC</label>
+            <label className="block font-medium">NoMC <span className="text-red-500">*</span></label>
             <input
               type="text"
               name="nomc"
@@ -115,12 +372,13 @@ export default function AddMastercardPage() {
               onChange={handleChange}
               required
               className="border p-2 rounded w-full"
+              placeholder="Masukkan NoMC"
             />
           </div>
 
           {/* Customer */}
           <div>
-            <label className="block font-medium">Customer</label>
+            <label className="block font-medium">Customer <span className="text-red-500">*</span></label>
             <select
               name="customer_id"
               value={form.customer_id}
@@ -135,11 +393,14 @@ export default function AddMastercardPage() {
                 </option>
               ))}
             </select>
+            {customers.length === 0 && (
+              <p className="text-sm text-gray-500 mt-1">Tidak ada data customer tersedia</p>
+            )}
           </div>
 
           {/* Nama Barang */}
           <div>
-            <label className="block font-medium">Nama Barang</label>
+            <label className="block font-medium">Nama Barang <span className="text-red-500">*</span></label>
             <input
               type="text"
               name="nama_barang"
@@ -147,6 +408,7 @@ export default function AddMastercardPage() {
               onChange={handleChange}
               required
               className="border p-2 rounded w-full"
+              placeholder="Masukkan nama barang"
             />
           </div>
 
@@ -171,33 +433,39 @@ export default function AddMastercardPage() {
           {/* Ukuran */}
           <div className="grid grid-cols-3 gap-4">
             <div>
-              <label className="block font-medium">Panjang</label>
+              <label className="block font-medium">Panjang (mm)</label>
               <input
                 type="number"
                 name="panjang"
                 value={form.panjang}
                 onChange={handleChange}
                 className="border p-2 rounded w-full"
+                placeholder="0"
+                min="0"
               />
             </div>
             <div>
-              <label className="block font-medium">Lebar</label>
+              <label className="block font-medium">Lebar (mm)</label>
               <input
                 type="number"
                 name="lebar"
                 value={form.lebar}
                 onChange={handleChange}
                 className="border p-2 rounded w-full"
+                placeholder="0"
+                min="0"
               />
             </div>
             <div>
-              <label className="block font-medium">Tinggi</label>
+              <label className="block font-medium">Tinggi (mm)</label>
               <input
                 type="number"
                 name="tinggi"
                 value={form.tinggi}
                 onChange={handleChange}
                 className="border p-2 rounded w-full"
+                placeholder="0"
+                min="0"
               />
             </div>
           </div>
@@ -233,7 +501,7 @@ export default function AddMastercardPage() {
                 <option value="">-- Pilih Paper --</option>
                 {Array.isArray(papers) && papers.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.code} - {p.paper_type}
+                    {p.code ? `${p.code} - ${p.paper_type || ''}` : p.name || `Paper ${p.id}`}
                   </option>
                 ))}
               </select>
@@ -249,7 +517,7 @@ export default function AddMastercardPage() {
                 <option value="">-- Pilih Paper --</option>
                 {Array.isArray(papers) && papers.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.code} - {p.paper_type}
+                    {p.code ? `${p.code} - ${p.paper_type || ''}` : p.name || `Paper ${p.id}`}
                   </option>
                 ))}
               </select>
@@ -265,7 +533,7 @@ export default function AddMastercardPage() {
                 <option value="">-- Pilih Paper --</option>
                 {Array.isArray(papers) && papers.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.code} - {p.paper_type}
+                    {p.code ? `${p.code} - ${p.paper_type || ''}` : p.name || `Paper ${p.id}`}
                   </option>
                 ))}
               </select>
@@ -284,88 +552,92 @@ export default function AddMastercardPage() {
               max="4"
               className="border p-2 rounded w-full"
             />
+            <p className="text-sm text-gray-500 mt-1">Maksimal 4 warna</p>
           </div>
 
           {/* Warna 1-4 - Show based on colors_count */}
           {parseInt(form.colors_count) >= 1 && (
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block font-medium">Warna 1</label>
-                <select
-                  name="warna_1"
-                  value={form.warna_1}
-                  onChange={handleChange}
-                  className="border p-2 rounded w-full"
-                >
-                  <option value="">-- Pilih Warna 1 --</option>
-                  {WARNA_OPTIONS.map(option => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+            <div className="border-t pt-4">
+              <h3 className="font-medium text-gray-700 mb-3">Detail Warna</h3>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-medium">Warna 1</label>
+                  <select
+                    name="warna_1"
+                    value={form.warna_1}
+                    onChange={handleChange}
+                    className="border p-2 rounded w-full"
+                  >
+                    <option value="">-- Pilih Warna 1 --</option>
+                    {WARNA_OPTIONS.map(option => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                
+                {parseInt(form.colors_count) >= 2 && (
+                  <div>
+                    <label className="block font-medium">Warna 2</label>
+                    <select
+                      name="warna_2"
+                      value={form.warna_2}
+                      onChange={handleChange}
+                      className="border p-2 rounded w-full"
+                    >
+                      <option value="">-- Pilih Warna 2 --</option>
+                      {WARNA_OPTIONS.map(option => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {parseInt(form.colors_count) >= 3 && (
+                  <div>
+                    <label className="block font-medium">Warna 3</label>
+                    <select
+                      name="warna_3"
+                      value={form.warna_3}
+                      onChange={handleChange}
+                      className="border p-2 rounded w-full"
+                    >
+                      <option value="">-- Pilih Warna 3 --</option>
+                      {WARNA_OPTIONS.map(option => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {parseInt(form.colors_count) >= 4 && (
+                  <div>
+                    <label className="block font-medium">Warna 4</label>
+                    <select
+                      name="warna_4"
+                      value={form.warna_4}
+                      onChange={handleChange}
+                      className="border p-2 rounded w-full"
+                    >
+                      <option value="">-- Pilih Warna 4 --</option>
+                      {WARNA_OPTIONS.map(option => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
-              
-              {parseInt(form.colors_count) >= 2 && (
-                <div>
-                  <label className="block font-medium">Warna 2</label>
-                  <select
-                    name="warna_2"
-                    value={form.warna_2}
-                    onChange={handleChange}
-                    className="border p-2 rounded w-full"
-                  >
-                    <option value="">-- Pilih Warna 2 --</option>
-                    {WARNA_OPTIONS.map(option => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              {parseInt(form.colors_count) >= 3 && (
-                <div>
-                  <label className="block font-medium">Warna 3</label>
-                  <select
-                    name="warna_3"
-                    value={form.warna_3}
-                    onChange={handleChange}
-                    className="border p-2 rounded w-full"
-                  >
-                    <option value="">-- Pilih Warna 3 --</option>
-                    {WARNA_OPTIONS.map(option => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              {parseInt(form.colors_count) >= 4 && (
-                <div>
-                  <label className="block font-medium">Warna 4</label>
-                  <select
-                    name="warna_4"
-                    value={form.warna_4}
-                    onChange={handleChange}
-                    className="border p-2 rounded w-full"
-                  >
-                    <option value="">-- Pilih Warna 4 --</option>
-                    {WARNA_OPTIONS.map(option => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
             </div>
           )}
 
-          {/* Joint Type - Now dropdown */}
+          {/* Joint Type */}
           <div>
             <label className="block font-medium">Joint Type</label>
             <select
@@ -392,10 +664,12 @@ export default function AddMastercardPage() {
               value={form.pcs_per_ikat}
               onChange={handleChange}
               className="border p-2 rounded w-full"
+              min="0"
+              placeholder="0"
             />
           </div>
 
-          {/* Type Packing - Now dropdown */}
+          {/* Type Packing */}
           <div>
             <label className="block font-medium">Type Packing</label>
             <select
@@ -413,18 +687,84 @@ export default function AddMastercardPage() {
             </select>
           </div>
 
+          {/* Info tambahan */}
+          <div className="bg-blue-50 p-4 rounded">
+            <h3 className="font-medium text-blue-800 mb-2">Informasi:</h3>
+            <ul className="text-sm text-blue-700 space-y-1">
+              <li>• Data yang bertanda (*) merah wajib diisi</li>
+              <li>• Data tambahan di bawah bersifat opsional dan dapat diisi sesuai kebutuhan pemesanan</li>
+            </ul>
+          </div>
+
+          <hr className="border-gray-300" />
+
+          {/* SECTION DATA OPSIONAL YANG SUDAH DIPERBAIKI */}
+          <div className="space-y-6">
+            <h2 className="text-lg font-semibold text-gray-800 border-b pb-2">
+              Data Opsional (Sesuai Kebutuhan Pemesanan)
+            </h2>
+
+            {/* Layers Section */}
+            <OptionalItemForm
+              type="layers"
+              items={layers}
+              onAdd={addLayer}
+              onRemove={removeLayer}
+              onUpdate={updateLayer}
+              title="Layer"
+              flutes={flutes}
+              papers={papers}
+            />
+
+            {/* Pads Section */}
+            <OptionalItemForm
+              type="pads"
+              items={pads}
+              onAdd={addPad}
+              onRemove={removePad}
+              onUpdate={updatePad}
+              title="Pad"
+              flutes={flutes}
+              papers={papers}
+            />
+
+            {/* Partisi Panjang Section */}
+            <OptionalItemForm
+              type="partisiPanjang"
+              items={partisiPanjang}
+              onAdd={addPartisiPanjang}
+              onRemove={removePartisiPanjang}
+              onUpdate={updatePartisiPanjang}
+              title="Partisi Panjang"
+              flutes={flutes}
+              papers={papers}
+            />
+
+            {/* Partisi Lebar Section */}
+            <OptionalItemForm
+              type="partisiLebar"
+              items={partisiLebar}
+              onAdd={addPartisiLebar}
+              onRemove={removePartisiLebar}
+              onUpdate={updatePartisiLebar}
+              title="Partisi Lebar"
+              flutes={flutes}
+              papers={papers}
+            />
+          </div>
+
           {/* Submit */}
-          <div className="flex gap-4">
+          <div className="flex gap-4 pt-4 border-t">
             <button
               type="submit"
-              className="bg-orange-500 text-white px-4 py-2 rounded hover:bg-orange-600"
+              className="bg-orange-500 text-white px-6 py-2 rounded hover:bg-orange-600 font-medium"
             >
-              Simpan
+              Simpan Master Card
             </button>
             <button
               type="button"
               onClick={() => navigate("/mastercards")}
-              className="bg-gray-300 px-4 py-2 rounded hover:bg-gray-400"
+              className="bg-gray-300 px-6 py-2 rounded hover:bg-gray-400 font-medium"
             >
               Batal
             </button>

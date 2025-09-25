@@ -1,5 +1,5 @@
 // src/hooks/useMastercards.js
-import { useState } from "react";
+import { useState, useCallback } from "react"; 
 import {
   getMastercards,
   createMastercard,
@@ -22,7 +22,7 @@ export function useMastercards(token, initialPage = 1, initialLimit = 10) {
     totalItems: 0,
   });
 
-  const fetchMastercards = async ({ page, limit, search }) => {
+  const fetchMastercards = useCallback(async ({ page, limit, search }) => {
     setLoading(true);
     setError(null);
     try {
@@ -38,9 +38,9 @@ export function useMastercards(token, initialPage = 1, initialLimit = 10) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [token, limit]);
 
-  const addMastercard = async (payload, cb) => {
+  const addMastercard = useCallback(async (payload, cb) => {
     try {
       await createMastercard(token, payload);
       if (cb) cb();
@@ -48,9 +48,9 @@ export function useMastercards(token, initialPage = 1, initialLimit = 10) {
       setError(err.message || "Gagal menambahkan mastercard");
       throw err;
     }
-  };
+  }, [token]);
 
-  const editMastercard = async (id, payload, cb) => {
+  const editMastercard = useCallback(async (id, payload, cb) => {
     try {
       await updateMastercard(token, id, payload);
       if (cb) cb();
@@ -58,9 +58,9 @@ export function useMastercards(token, initialPage = 1, initialLimit = 10) {
       setError(err.message || "Gagal memperbarui mastercard");
       throw err;
     }
-  };
+  } , [token]);
 
-  const removeMastercard = async (id, cb) => {
+  const removeMastercard = useCallback(async (id, cb) => {
     try {
       await deleteMastercard(token, id);
       if (cb) cb();
@@ -68,7 +68,7 @@ export function useMastercards(token, initialPage = 1, initialLimit = 10) {
       setError(err.message || "Gagal menghapus mastercard");
       throw err;
     }
-  };
+  } , [token]);
 
   return {
     mastercards,
