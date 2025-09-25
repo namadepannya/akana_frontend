@@ -119,15 +119,15 @@ const Sidebar = () => {
           }`}
         >
           <NavLink
-            to="/mastercard"
-            className={({ isActive }) =>
-              `flex items-center gap-2 p-2 rounded-md transition-colors
-               ${isActive ? "bg-[#6B4F36] text-white" : "hover:bg-[#6B4F36] hover:text-white"}`
-            }
-          >
-            <IdCard size={16} />
-            Master Card
-          </NavLink>
+          to="/mastercards"
+          className={({ isActive }) =>
+            `flex items-center gap-2 p-2 rounded-md transition-colors
+            ${isActive ? "bg-[#6B4F36] text-white" : "hover:bg-[#6B4F36] hover:text-white"}`
+          }
+        >
+          <IdCard size={16} />
+          Master Card
+         </NavLink>
           <NavLink
             to="/customers"
             className={({ isActive }) =>

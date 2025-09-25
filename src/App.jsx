@@ -2,8 +2,9 @@ import { BrowserRouter as Router, Routes, Route, useLocation } from "react-route
 import Sidebar from "./component/sidebar";
 
 import Dashboard from "./pages/Dashboard";
-// import MastercardPage from "./pages/MastercardPage";
-// import OrdersPage from "./pages/OrdersPage";
+import MastercardPage from "./pages/MastercardPage";   // aktifkan ini
+import AddMastercardPage from "./pages/AddMastercardPage";
+import EditMastercardPage from "./pages/EditMastercardPage";
 import TypeBoxPage from "./pages/TypeBoxPage";
 import Login from "./pages/login";
 import PaperSpecPage from "./pages/PaperSpecPage";
@@ -29,18 +30,21 @@ function AppLayout() {
       <main className="flex-1 bg-gray-100 min-h-screen">
         <Routes>
           <Route path="/" element={<Login />} />
-          <Route path="/Dashboard" element={<Dashboard />} />
-          {/* <Route path="/mastercard" element={<MastercardPage />} />
-          <Route path="/orders" element={<OrdersPage />} /> */}
+          <Route path="/dashboard" element={<Dashboard />} />
+          {/* Mastercard */}
+          <Route path="/mastercards" element={<MastercardPage />} />
+          <Route path="/mastercards/add" element={<AddMastercardPage />} />
+          <Route path="/mastercards/edit/:id" element={<EditMastercardPage />} />
+          {/* Other Routes */}
           <Route path="/typebox" element={<TypeBoxPage />} />
           <Route path="/paperspec" element={<PaperSpecPage />} />
-           <Route path="/customers" element={<CustomerListPage />} />
+          <Route path="/customers" element={<CustomerListPage />} />
           <Route path="/customers/add" element={<AddCustomerPage />} />
           <Route path="/customers/edit/:id" element={<EditCustomerPage />} />
           <Route path="/flutes" element={<FlutePage />} />
-        <Route path="/flutes/add" element={<AddFlutePage />} />
-        <Route path="/flutes/edit/:id" element={<EditFlutePage />} /> 
-        <Route path="/users" element={<UsersPage />} />
+          <Route path="/flutes/add" element={<AddFlutePage />} />
+          <Route path="/flutes/edit/:id" element={<EditFlutePage />} />
+          <Route path="/users" element={<UsersPage />} />
         </Routes>
       </main>
     </div>
