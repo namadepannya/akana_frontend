@@ -379,16 +379,23 @@ export async function getLayersByNomc(token, nomc) {
 
 // Tambah layers untuk mastercard tertentu
 export async function createLayers(token, nomc, layersData) {
+  // Pastikan layersData adalah array of objects dengan field yang benar
+  const payload = Array.isArray(layersData) ? layersData : [layersData];
+  
   const res = await fetch(`${API_BASE}/api/layers/mastercard/${nomc}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify(layersData),
+    body: JSON.stringify(payload), // Kirim sebagai array
   });
 
-  if (!res.ok) throw new Error("Gagal menambahkan layers");
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    console.error("❌ Layer creation error:", errorData);
+    throw new Error(errorData.message || "Gagal menambahkan layers");
+  }
   return res.json();
 }
 
@@ -439,16 +446,22 @@ export async function getPadsByNomc(token, nomc) {
 
 // Tambah pads untuk mastercard tertentu
 export async function createPads(token, nomc, padsData) {
+  const payload = Array.isArray(padsData) ? padsData : [padsData];
+
   const res = await fetch(`${API_BASE}/api/pads/mastercard/${nomc}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify(padsData),
+    body: JSON.stringify(payload),
   });
 
-  if (!res.ok) throw new Error("Gagal menambahkan pads");
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    console.error("❌ Pad creation error:", errorData);
+    throw new Error(errorData.message || "Gagal menambahkan pads");
+  }
   return res.json();
 }
 
@@ -499,16 +512,22 @@ export async function getPartisiPanjangByNomc(token, nomc) {
 
 // Tambah partisi panjang untuk mastercard tertentu
 export async function createPartisiPanjang(token, nomc, partisiData) {
+  const payload = Array.isArray(partisiData) ? partisiData : [partisiData];
+
   const res = await fetch(`${API_BASE}/api/partisi_panjang/mastercard/${nomc}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify(partisiData),
+    body: JSON.stringify(payload),
   });
 
-  if (!res.ok) throw new Error("Gagal menambahkan partisi panjang");
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    console.error("❌ Partisi Panjang creation error:", errorData);
+    throw new Error(errorData.message || "Gagal menambahkan partisi panjang");
+  }
   return res.json();
 }
 
@@ -559,16 +578,22 @@ export async function getPartisiLebarByNomc(token, nomc) {
 
 // Tambah partisi lebar untuk mastercard tertentu
 export async function createPartisiLebar(token, nomc, partisiData) {
+  const payload = Array.isArray(partisiData) ? partisiData : [partisiData];
+
   const res = await fetch(`${API_BASE}/api/partisi_lebar/mastercard/${nomc}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify(partisiData),
+    body: JSON.stringify(payload),
   });
 
-  if (!res.ok) throw new Error("Gagal menambahkan partisi lebar");
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    console.error("❌ Partisi Lebar creation error:", errorData);
+    throw new Error(errorData.message || "Gagal menambahkan partisi lebar");
+  }
   return res.json();
 }
 
@@ -606,6 +631,14 @@ export async function deletePartisiLebar(token, idPartisiLebar) {
 // Fungsi utama untuk create mastercard beserta data opsional
 export async function createMastercardComplete(token, formData) {
   try {
+    console.log("📤 SENDING TO BACKEND - DETAIL:", {
+      mastercard: formData.mastercard,
+      layers: formData.layers,
+      pads: formData.pads,
+      partisiPanjang: formData.partisiPanjang,
+      partisiLebar: formData.partisiLebar
+    });
+
     // 1. Create mastercard dulu
     const mastercardResponse = await createMastercard(token, formData.mastercard);
     const nomc = mastercardResponse.data?.nomc || formData.mastercard.nomc;
@@ -614,26 +647,37 @@ export async function createMastercardComplete(token, formData) {
     const promises = [];
     
     if (formData.layers && formData.layers.length > 0) {
+      console.log("📦 Creating layers:", formData.layers);
       promises.push(createLayers(token, nomc, formData.layers));
     }
     
     if (formData.pads && formData.pads.length > 0) {
+      console.log("📦 Creating pads:", formData.pads);
       promises.push(createPads(token, nomc, formData.pads));
     }
     
     if (formData.partisiPanjang && formData.partisiPanjang.length > 0) {
+      console.log("📦 Creating partisiPanjang:", formData.partisiPanjang);
       promises.push(createPartisiPanjang(token, nomc, formData.partisiPanjang));
     }
     
     if (formData.partisiLebar && formData.partisiLebar.length > 0) {
+      console.log("📦 Creating partisiLebar:", formData.partisiLebar);
       promises.push(createPartisiLebar(token, nomc, formData.partisiLebar));
     }
     
     // Tunggu semua data opsional selesai disimpan
-    await Promise.all(promises);
+    if (promises.length > 0) {
+      const results = await Promise.all(promises);
+      console.log("✅ All optional data created:", results);
+    }
     
     return mastercardResponse;
   } catch (error) {
+    console.error("🔥 ERROR IN createMastercardComplete:", {
+      message: error.message,
+      response: error.response?.data
+    });
     throw new Error(`Gagal menyimpan mastercard: ${error.message}`);
   }
 }
@@ -645,10 +689,11 @@ export const JOINT_TYPE_OPTIONS = [
   { value: 'Lepas', label: 'Lepas' }
 ];
 
+// GANTI di mastercardServices.js
 export const TYPE_PACKING_OPTIONS = [
-  { value: 'Tali Rafia', label: 'Tali Rafia' },
+  { value: 'Tali Rapia', label: 'Tali Rapia' },  // ✅ "Rapia" bukan "Rafia"
   { value: 'Straping Band', label: 'Straping Band' },
-  { value: 'Lepas/Tir', label: 'Lepas/Tir' }
+  { value: 'Lepas/Tir', label: 'Lepas/Tir' }     // ✅ "/" bukan "_"
 ];
 
 export const WARNA_OPTIONS = [

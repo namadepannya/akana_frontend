@@ -84,8 +84,8 @@ const OptionalItemForm = ({
                 <div>
                   <label className="block font-medium text-sm">Flute</label>
                   <select
-                    value={item.flutes_id}
-                    onChange={(e) => onUpdate(index, 'flutes_id', e.target.value)}
+                    value={item.flute_id}
+                    onChange={(e) => onUpdate(index, 'flute_id', e.target.value)}
                     className="border p-2 rounded w-full"
                   >
                     <option value="">-- Pilih Flute --</option>
@@ -233,7 +233,7 @@ export default function AddMastercardPage() {
     setLayers(prev => [...prev, { 
       ukuran: '', 
       qty: '', 
-      flutes_id: '', 
+      flute_id: '', 
       inner_paper_id: '', 
       medium_paper_id: '', 
       outer_paper_id: '' 
@@ -254,7 +254,7 @@ export default function AddMastercardPage() {
     setPads(prev => [...prev, { 
       ukuran: '', 
       qty: '', 
-      flutes_id: '', 
+      flute_id: '', 
       inner_paper_id: '', 
       medium_paper_id: '', 
       outer_paper_id: '' 
@@ -275,7 +275,7 @@ export default function AddMastercardPage() {
     setPartisiPanjang(prev => [...prev, { 
       ukuran: '', 
       qty: '', 
-      flutes_id: '', 
+      flute_id: '', 
       inner_paper_id: '', 
       medium_paper_id: '', 
       outer_paper_id: '' 
@@ -296,7 +296,7 @@ export default function AddMastercardPage() {
     setPartisiLebar(prev => [...prev, { 
       ukuran: '', 
       qty: '', 
-      flutes_id: '', 
+      flute_id: '', 
       inner_paper_id: '', 
       medium_paper_id: '', 
       outer_paper_id: '' 
@@ -313,38 +313,79 @@ export default function AddMastercardPage() {
     ));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    try {
-      if (!form.nomc || !form.customer_id || !form.nama_barang) {
-        alert("NoMC, Customer, dan Nama Barang wajib diisi!");
-        return;
-      }
-
-      // ✅ PERBAIKAN: Filter data opsional yang memiliki ukuran atau qty (bukan jumlah_layer)
-      const filteredLayers = layers.filter(layer => layer.ukuran || layer.qty);
-      const filteredPads = pads.filter(pad => pad.ukuran || pad.qty);
-      const filteredPartisiPanjang = partisiPanjang.filter(partisi => partisi.ukuran || partisi.qty);
-      const filteredPartisiLebar = partisiLebar.filter(partisi => partisi.ukuran || partisi.qty);
-
-      const completeData = {
-        mastercard: form,
-        layers: filteredLayers,
-        pads: filteredPads,
-        partisiPanjang: filteredPartisiPanjang,
-        partisiLebar: filteredPartisiLebar
-      };
-
-      console.log("Data yang akan dikirim:", completeData);
-
-      await createMastercardComplete(token, completeData);
-      alert("Master Card berhasil ditambahkan!");
-      navigate("/mastercards");
-    } catch (err) {
-      alert("Gagal menambahkan Master Card. Cek console.");
-      console.error(err);
+const handleSubmit = async (e) => {
+  e.preventDefault();
+  try {
+    if (!form.nomc || !form.customer_id || !form.nama_barang) {
+      alert("NoMC, Customer, dan Nama Barang wajib diisi!");
+      return;
     }
-  };
+
+    // ✅ PERBAIKAN 1: Siapkan array colors dari warna_1 sampai warna_4
+    const colorsArray = [];
+    if (form.warna_1) colorsArray.push(form.warna_1);
+    if (form.warna_2) colorsArray.push(form.warna_2);
+    if (form.warna_3) colorsArray.push(form.warna_3);
+    if (form.warna_4) colorsArray.push(form.warna_4);
+
+    // ✅ PERBAIKAN 2: Struktur mastercard yang benar
+    const mastercardData = {
+      nomc: form.nomc,
+      customer_id: parseInt(form.customer_id),
+      nama_barang: form.nama_barang,
+      type_box_id: form.type_box_id ? parseInt(form.type_box_id) : null,
+      panjang: parseInt(form.panjang) || 0,
+      lebar: parseInt(form.lebar) || 0,
+      tinggi: parseInt(form.tinggi) || 0,
+      flute_id: form.flute_id ? parseInt(form.flute_id) : null,
+      inner_paper_id: form.inner_paper_id ? parseInt(form.inner_paper_id) : null,
+      medium_paper_id: form.medium_paper_id ? parseInt(form.medium_paper_id) : null,
+      outer_paper_id: form.outer_paper_id ? parseInt(form.outer_paper_id) : null,
+      colors_count: parseInt(form.colors_count) || 0,
+      colors: colorsArray.length > 0 ? colorsArray : null, // ✅ Kirim sebagai array
+      joint_type: form.joint_type || null,
+      pcs_per_ikat: parseInt(form.pcs_per_ikat) || 0,
+      type_packing: form.type_packing || null,
+      // ✅ Opsional: tetap kirim field terpisah jika backend membutuhkan
+      warna_1: form.warna_1 || null,
+      warna_2: form.warna_2 || null,
+      warna_3: form.warna_3 || null,
+      warna_4: form.warna_4 || null
+    };
+
+    // ✅ PERBAIKAN 3: Struktur data opsional yang benar
+    const prepareOptionalData = (items) => 
+      items.filter(item => item.ukuran || item.qty).map(item => ({
+        ukuran: parseInt(item.ukuran) || 0,
+        qty: parseInt(item.qty) || 0,
+        flute_id: item.flutes_id ? parseInt(item.flutes_id) : null, // ✅ flute_id bukan flutes_id
+        inner_paper_id: item.inner_paper_id ? parseInt(item.inner_paper_id) : null,
+        medium_paper_id: item.medium_paper_id ? parseInt(item.medium_paper_id) : null,
+        outer_paper_id: item.outer_paper_id ? parseInt(item.outer_paper_id) : null
+      }));
+
+    const completeData = {
+      mastercard: mastercardData,
+      layers: prepareOptionalData(layers),
+      pads: prepareOptionalData(pads),
+      partisiPanjang: prepareOptionalData(partisiPanjang),
+      partisiLebar: prepareOptionalData(partisiLebar)
+    };
+
+    console.log("🔍 DATA YANG DIKIRIM (DIPERBAIKI):", JSON.stringify(completeData, null, 2));
+
+    await createMastercardComplete(token, completeData);
+    alert("Master Card berhasil ditambahkan!");
+    navigate("/mastercards");
+  } catch (err) {
+    if (err.message.includes('customer_id must be unique')) {
+      alert("Error: Customer ini sudah memiliki Master Card. Silakan pilih customer lain atau hubungi administrator.");
+    } else {
+    console.error("❌ ERROR:", err);
+    alert(`Gagal: ${err.message}`);
+    }
+  }
+};
 
   if (loading) {
     return (
