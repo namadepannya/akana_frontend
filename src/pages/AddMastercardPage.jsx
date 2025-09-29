@@ -84,8 +84,8 @@ const OptionalItemForm = ({
                 <div>
                   <label className="block font-medium text-sm">Flute</label>
                   <select
-                    value={item.flute_id}
-                    onChange={(e) => onUpdate(index, 'flute_id', e.target.value)}
+                    value={item.flutes_id || ''} // 
+                    onChange={(e) => onUpdate(index, 'flutes_id', e.target.value)}
                     className="border p-2 rounded w-full"
                   >
                     <option value="">-- Pilih Flute --</option>
@@ -233,7 +233,7 @@ export default function AddMastercardPage() {
     setLayers(prev => [...prev, { 
       ukuran: '', 
       qty: '', 
-      flute_id: '', 
+      flutes_id: '', 
       inner_paper_id: '', 
       medium_paper_id: '', 
       outer_paper_id: '' 
@@ -244,17 +244,21 @@ export default function AddMastercardPage() {
     setLayers(prev => prev.filter((_, i) => i !== index));
   };
 
-  const updateLayer = (index, field, value) => {
-    setLayers(prev => prev.map((layer, i) => 
-      i === index ? { ...layer, [field]: value } : layer
-    ));
-  };
+const updateLayer = (index, field, value) => {
+  setLayers(prev => prev.map((layer, i) => 
+    i === index ? { 
+      ...layer, 
+      [field === 'flute_id' ? 'flutes_id' : field]: value // PERBAIKAN: Mapping field name
+    } : layer
+  ));
+};
+
 
   const addPad = () => {
     setPads(prev => [...prev, { 
       ukuran: '', 
       qty: '', 
-      flute_id: '', 
+      flutes_id: '', 
       inner_paper_id: '', 
       medium_paper_id: '', 
       outer_paper_id: '' 
@@ -267,51 +271,54 @@ export default function AddMastercardPage() {
 
   const updatePad = (index, field, value) => {
     setPads(prev => prev.map((pad, i) => 
-      i === index ? { ...pad, [field]: value } : pad
-    ));
+     i === index ? { 
+      ...pad, 
+      [field === 'flute_id' ? 'flutes_id' : field]: value // PERBAIKAN: Mapping field name
+    } : pad
+  ));
   };
 
-  const addPartisiPanjang = () => {
-    setPartisiPanjang(prev => [...prev, { 
-      ukuran: '', 
-      qty: '', 
-      flute_id: '', 
-      inner_paper_id: '', 
-      medium_paper_id: '', 
-      outer_paper_id: '' 
-    }]);
-  };
+const addPartisiPanjang = () => {
+  setPartisiPanjang(prev => [...prev, { 
+    ukuran: '', 
+    qty: '', 
+    flutes_id: '', 
+    inner_paper_id: '', 
+    medium_paper_id: '', 
+    outer_paper_id: '' 
+  }]);
+};
 
-  const removePartisiPanjang = (index) => {
-    setPartisiPanjang(prev => prev.filter((_, i) => i !== index));
-  };
+const removePartisiPanjang = (index) => {
+  setPartisiPanjang(prev => prev.filter((_, i) => i !== index));
+};
 
-  const updatePartisiPanjang = (index, field, value) => {
-    setPartisiPanjang(prev => prev.map((partisi, i) => 
-      i === index ? { ...partisi, [field]: value } : partisi
-    ));
-  };
+const updatePartisiPanjang = (index, field, value) => {
+  setPartisiPanjang(prev => prev.map((partisi, i) => 
+    i === index ? { ...partisi, [field]: value } : partisi
+  ));
+};
 
-  const addPartisiLebar = () => {
-    setPartisiLebar(prev => [...prev, { 
-      ukuran: '', 
-      qty: '', 
-      flute_id: '', 
-      inner_paper_id: '', 
-      medium_paper_id: '', 
-      outer_paper_id: '' 
-    }]);
-  };
+const addPartisiLebar = () => {
+  setPartisiLebar(prev => [...prev, { 
+    ukuran: '', 
+    qty: '', 
+    flutes_id: '', 
+    inner_paper_id: '', 
+    medium_paper_id: '', 
+    outer_paper_id: '' 
+  }]);
+};
 
-  const removePartisiLebar = (index) => {
-    setPartisiLebar(prev => prev.filter((_, i) => i !== index));
-  };
+const removePartisiLebar = (index) => {
+  setPartisiLebar(prev => prev.filter((_, i) => i !== index));
+};
 
-  const updatePartisiLebar = (index, field, value) => {
-    setPartisiLebar(prev => prev.map((partisi, i) => 
-      i === index ? { ...partisi, [field]: value } : partisi
-    ));
-  };
+const updatePartisiLebar = (index, field, value) => {
+  setPartisiLebar(prev => prev.map((partisi, i) => 
+    i === index ? { ...partisi, [field]: value } : partisi
+  ));
+};
 
 const handleSubmit = async (e) => {
   e.preventDefault();
@@ -354,15 +361,16 @@ const handleSubmit = async (e) => {
     };
 
     // ✅ PERBAIKAN 3: Struktur data opsional yang benar
-    const prepareOptionalData = (items) => 
+    // Di prepareOptionalData function:
+     const prepareOptionalData = (items) => 
       items.filter(item => item.ukuran || item.qty).map(item => ({
-        ukuran: parseInt(item.ukuran) || 0,
-        qty: parseInt(item.qty) || 0,
-        flute_id: item.flutes_id ? parseInt(item.flutes_id) : null, // ✅ flute_id bukan flutes_id
-        inner_paper_id: item.inner_paper_id ? parseInt(item.inner_paper_id) : null,
-        medium_paper_id: item.medium_paper_id ? parseInt(item.medium_paper_id) : null,
-        outer_paper_id: item.outer_paper_id ? parseInt(item.outer_paper_id) : null
-      }));
+      ukuran: parseInt(item.ukuran) || 0,
+      qty: parseInt(item.qty) || 0,
+      flutes_id: item.flutes_id ? parseInt(item.flutes_id) : null, // ✅ Sudah benar
+      inner_paper_id: item.inner_paper_id ? parseInt(item.inner_paper_id) : null,
+      medium_paper_id: item.medium_paper_id ? parseInt(item.medium_paper_id) : null,
+      outer_paper_id: item.outer_paper_id ? parseInt(item.outer_paper_id) : null
+    }));
 
     const completeData = {
       mastercard: mastercardData,
@@ -371,6 +379,11 @@ const handleSubmit = async (e) => {
       partisiPanjang: prepareOptionalData(partisiPanjang),
       partisiLebar: prepareOptionalData(partisiLebar)
     };
+
+  console.log("🔍 LAYERS DATA:", layers);
+  console.log("🔍 PADS DATA:", pads);
+  console.log("🔍 PARTISI PANJANG:", partisiPanjang);
+  console.log("🔍 PARTISI LEBAR:", partisiLebar);
 
     console.log("🔍 DATA YANG DIKIRIM (DIPERBAIKI):", JSON.stringify(completeData, null, 2));
 
