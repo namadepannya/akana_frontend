@@ -31,7 +31,7 @@ const dummyMastercards = [
     warna_1: "Merah",
     warna_2: "Biru",
     joint_type: "Glue",
-    type_packing: "Tali Rafia",
+    type_packing: "Tali Rapia",
     pcs_per_ikat: 50,
     is_lock: false,
     layers: [],
@@ -383,6 +383,39 @@ export default function MastercardPage() {
     ));
   };
 
+  // ✅ FUNGSI BARU: Helper untuk render detail item dengan info lengkap
+  const renderItemDetail = (item) => {
+    if (!item) return null;
+    
+    return (
+      <div className="bg-gray-50 p-3 rounded">
+        <div className="grid grid-cols-2 gap-2 text-sm">
+          <div>
+            <span className="font-medium">Ukuran:</span> {item.ukuran || '-'} mm
+          </div>
+          <div>
+            <span className="font-medium">Qty:</span> {item.qty || '-'}
+          </div>
+          {item.flute && (
+            <div className="col-span-2">
+              <span className="font-medium">Flute:</span> {item.flute.kode_flute || '-'}
+            </div>
+          )}
+          {(item.innerPaper || item.mediumPaper || item.outerPaper) && (
+            <div className="col-span-2">
+              <span className="font-medium">Papers:</span>
+              <div className="ml-2 text-xs text-gray-600">
+                {item.innerPaper && <div>• Inner: {item.innerPaper.code || item.innerPaper.name || '-'}</div>}
+                {item.mediumPaper && <div>• Medium: {item.mediumPaper.code || item.mediumPaper.name || '-'}</div>}
+                {item.outerPaper && <div>• Outer: {item.outerPaper.code || item.outerPaper.name || '-'}</div>}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   // Render modal tambah data
   const renderAddModal = () => (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -609,12 +642,12 @@ export default function MastercardPage() {
         </div>
       </div>
 
-      {/* Modal Detail */}
+      {/* Modal Detail - DIPERBAIKI */}
       {detailOpen && selectedDetail && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div className="absolute inset-0 bg-black opacity-30" onClick={closeDetailModal} />
           <div className="relative bg-white rounded-lg shadow-lg w-full max-w-4xl max-h-[90vh] overflow-y-auto z-10">
-            <div className="sticky top-0 bg-white border-b p-6">
+            <div className="sticky top-0 bg-white border-b p-6 z-20">
               <div className="flex justify-between items-center">
                 <h2 className="text-xl font-bold">Detail Master Card - {selectedDetail.nomc}</h2>
                 <button
@@ -652,55 +685,204 @@ export default function MastercardPage() {
                 </div>
               </div>
 
+              {/* Paper Specs dari Mastercard utama */}
+              {(selectedDetail.innerPaper || selectedDetail.mediumPaper || selectedDetail.outerPaper) && (
+                <div className="mb-6">
+                  <h3 className="font-semibold mb-2">Paper Specification:</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    {selectedDetail.innerPaper && (
+                      <div className="bg-blue-50 p-3 rounded">
+                        <div className="font-medium text-blue-800">Inner Paper</div>
+                        <div className="text-sm">{selectedDetail.innerPaper.code || selectedDetail.innerPaper.name || '-'}</div>
+                        {selectedDetail.innerPaper.paper_type && (
+                          <div className="text-xs text-gray-600">{selectedDetail.innerPaper.paper_type}</div>
+                        )}
+                      </div>
+                    )}
+                    {selectedDetail.mediumPaper && (
+                      <div className="bg-green-50 p-3 rounded">
+                        <div className="font-medium text-green-800">Medium Paper</div>
+                        <div className="text-sm">{selectedDetail.mediumPaper.code || selectedDetail.mediumPaper.name || '-'}</div>
+                        {selectedDetail.mediumPaper.paper_type && (
+                          <div className="text-xs text-gray-600">{selectedDetail.mediumPaper.paper_type}</div>
+                        )}
+                      </div>
+                    )}
+                    {selectedDetail.outerPaper && (
+                      <div className="bg-orange-50 p-3 rounded">
+                        <div className="font-medium text-orange-800">Outer Paper</div>
+                        <div className="text-sm">{selectedDetail.outerPaper.code || selectedDetail.outerPaper.name || '-'}</div>
+                        {selectedDetail.outerPaper.paper_type && (
+                          <div className="text-xs text-gray-600">{selectedDetail.outerPaper.paper_type}</div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* Data Tambahan */}
               <div className="border-t pt-6">
                 <h3 className="font-semibold mb-4">Data Tambahan</h3>
                 
                 {additionalData.loading ? (
-                  <p>Memuat data tambahan...</p>
+                  <div className="text-center py-8">
+                    <div className="inline-block animate-spin rounded-full h-6 w-6 border-b-2 border-blue-500"></div>
+                    <p className="mt-2 text-gray-600">Memuat data tambahan...</p>
+                  </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {['layers', 'pads', 'partisiPanjang', 'partisiLebar'].map((type) => (
-                      <div key={type} className="border rounded-lg p-4">
-                        <div className="flex justify-between items-center mb-3">
-                          <h4 className="font-medium capitalize">{type.replace(/([A-Z])/g, ' $1')}</h4>
-                          {/* Tombol tambah hanya ditampilkan jika backend online */}
-                          {!error && (
-                            <button
-                              onClick={() => openAddModal(type)}
-                              className="text-sm bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600"
-                            >
-                              + Tambah
-                            </button>
-                          )}
-                        </div>
-                        
-                        {additionalData[type].length === 0 ? (
-                          <p className="text-gray-500 text-sm">Belum ada data</p>
-                        ) : (
-                          <div className="space-y-2">
-                            {additionalData[type].map((item, idx) => (
-                              <div key={item.id || idx} className="bg-gray-50 p-3 rounded flex justify-between items-center">
-                                <div>
-                                  <div><strong>Ukuran:</strong> {item.ukuran || "-"}</div>
-                                  <div><strong>Qty:</strong> {item.qty || "-"}</div>
-                                </div>
-                                {/* Tombol hapus hanya ditampilkan jika backend online */}
-                                {!error && (
-                                  <button
-                                    onClick={() => handleDeleteAdditional(type, item.id)}
-                                    className="text-red-600 hover:text-red-800 p-1"
-                                    title="Hapus"
-                                  >
-                                    🗑️
-                                  </button>
-                                )}
-                              </div>
-                            ))}
-                          </div>
+                    {/* LAYERS */}
+                    <div className="border rounded-lg p-4">
+                      <div className="flex justify-between items-center mb-3">
+                        <h4 className="font-medium">Layers</h4>
+                        {!error && (
+                          <button
+                            onClick={() => openAddModal('layer')}
+                            className="text-sm bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600"
+                          >
+                            + Tambah
+                          </button>
                         )}
                       </div>
-                    ))}
+                      
+                      {additionalData.layers.length === 0 ? (
+                        <p className="text-gray-500 text-sm">Belum ada data layer</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {additionalData.layers.map((item, idx) => (
+                            <div key={item.id || idx} className="relative">
+                              {renderItemDetail(item)}
+                              {!error && (
+                                <button
+                                  onClick={() => handleDeleteAdditional('layer', item.id)}
+                                  className="absolute top-2 right-2 text-red-600 hover:text-red-800 p-1 bg-white rounded"
+                                  title="Hapus"
+                                >
+                                  🗑️
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* PADS */}
+                    <div className="border rounded-lg p-4">
+                      <div className="flex justify-between items-center mb-3">
+                        <h4 className="font-medium">Pads</h4>
+                        {!error && (
+                          <button
+                            onClick={() => openAddModal('pad')}
+                            className="text-sm bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600"
+                          >
+                            + Tambah
+                          </button>
+                        )}
+                      </div>
+                      
+                      {additionalData.pads.length === 0 ? (
+                        <p className="text-gray-500 text-sm">Belum ada data pad</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {additionalData.pads.map((item, idx) => (
+                            <div key={item.id || idx} className="relative">
+                              {renderItemDetail(item)}
+                              {!error && (
+                                <button
+                                  onClick={() => handleDeleteAdditional('pad', item.id)}
+                                  className="absolute top-2 right-2 text-red-600 hover:text-red-800 p-1 bg-white rounded"
+                                  title="Hapus"
+                                >
+                                  🗑️
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* PARTISI PANJANG */}
+                    <div className="border rounded-lg p-4">
+                      <div className="flex justify-between items-center mb-3">
+                        <h4 className="font-medium">Partisi Panjang</h4>
+                        {!error && (
+                          <button
+                            onClick={() => openAddModal('partisi_panjang')}
+                            className="text-sm bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600"
+                          >
+                            + Tambah
+                          </button>
+                        )}
+                      </div>
+                      
+                      {additionalData.partisiPanjang.length === 0 ? (
+                        <p className="text-gray-500 text-sm">Belum ada data partisi panjang</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {additionalData.partisiPanjang.map((item, idx) => (
+                            <div key={item.id || idx} className="relative">
+                              {renderItemDetail(item)}
+                              {!error && (
+                                <button
+                                  onClick={() => handleDeleteAdditional('partisi_panjang', item.id)}
+                                  className="absolute top-2 right-2 text-red-600 hover:text-red-800 p-1 bg-white rounded"
+                                  title="Hapus"
+                                >
+                                  🗑️
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* PARTISI LEBAR */}
+                    <div className="border rounded-lg p-4">
+                      <div className="flex justify-between items-center mb-3">
+                        <h4 className="font-medium">Partisi Lebar</h4>
+                        {!error && (
+                          <button
+                            onClick={() => openAddModal('partisi_lebar')}
+                            className="text-sm bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600"
+                          >
+                            + Tambah
+                          </button>
+                        )}
+                      </div>
+                      
+                      {additionalData.partisiLebar.length === 0 ? (
+                        <p className="text-gray-500 text-sm">Belum ada data partisi lebar</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {additionalData.partisiLebar.map((item, idx) => (
+                            <div key={item.id || idx} className="relative">
+                              {renderItemDetail(item)}
+                              {!error && (
+                                <button
+                                  onClick={() => handleDeleteAdditional('partisi_lebar', item.id)}
+                                  className="absolute top-2 right-2 text-red-600 hover:text-red-800 p-1 bg-white rounded"
+                                  title="Hapus"
+                                >
+                                  🗑️
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {additionalData.error && (
+                  <div className="mt-4 bg-red-50 border border-red-200 rounded p-3">
+                    <p className="text-red-700 text-sm">
+                      ⚠️ Error loading data tambahan: {additionalData.error}
+                    </p>
                   </div>
                 )}
               </div>
