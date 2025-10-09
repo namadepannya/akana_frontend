@@ -2,9 +2,9 @@ import { BrowserRouter as Router, Routes, Route, useLocation } from "react-route
 import Sidebar from "./component/sidebar";
 
 import Dashboard from "./pages/Dashboard";
-import MastercardPage from "./pages/MastercardPage";   // aktifkan ini
+import MastercardPage from "./pages/MastercardPage";
 import AddMastercardPage from "./pages/AddMastercardPage";
-import EditMastercardPage from "./pages/EditMastercardPage";
+import CloneMastercardPage from "./pages/CloneMastercardPage"; // ✅ Import baru
 import TypeBoxPage from "./pages/TypeBoxPage";
 import Login from "./pages/login";
 import PaperSpecPage from "./pages/PaperSpecPage";
@@ -31,10 +31,10 @@ function AppLayout() {
         <Routes>
           <Route path="/" element={<Login />} />
           <Route path="/dashboard" element={<Dashboard />} />
-          {/* Mastercard */}
+          {/* Mastercard Routes */}
           <Route path="/mastercards" element={<MastercardPage />} />
           <Route path="/mastercards/add" element={<AddMastercardPage />} />
-          <Route path="/mastercards/edit/:id" element={<EditMastercardPage />} />
+          <Route path="/mastercards/clone/:nomc" element={<CloneMastercardPage />} /> {/* ✅ Route clone */}
           {/* Other Routes */}
           <Route path="/typebox" element={<TypeBoxPage />} />
           <Route path="/paperspec" element={<PaperSpecPage />} />

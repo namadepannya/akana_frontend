@@ -7,14 +7,14 @@ import {
   getFlutes,
   getPaperSpecs,
   createMastercardComplete,
+  //getNextNomc, // ✅ TAMBAHAN
   JOINT_TYPE_OPTIONS, 
   TYPE_PACKING_OPTIONS, 
   WARNA_OPTIONS 
 } from "../services/mastercardServices";
 
-// ✅ PERBAIKAN: Pindahkan OptionalItemForm ke luar component utama
+// Component untuk form item opsional
 const OptionalItemForm = ({ 
-  // type, 
   items, 
   onAdd, 
   onRemove, 
@@ -54,7 +54,6 @@ const OptionalItemForm = ({
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                {/* Ukuran */}
                 <div>
                   <label className="block font-medium text-sm">Ukuran (mm)</label>
                   <input
@@ -67,7 +66,6 @@ const OptionalItemForm = ({
                   />
                 </div>
 
-                {/* Quantity */}
                 <div>
                   <label className="block font-medium text-sm">Quantity</label>
                   <input
@@ -80,11 +78,10 @@ const OptionalItemForm = ({
                   />
                 </div>
 
-                {/* Flute */}
                 <div>
                   <label className="block font-medium text-sm">Flute</label>
                   <select
-                    value={item.flutes_id || ''} // 
+                    value={item.flutes_id || ''}
                     onChange={(e) => onUpdate(index, 'flutes_id', e.target.value)}
                     className="border p-2 rounded w-full"
                   >
@@ -97,7 +94,6 @@ const OptionalItemForm = ({
                   </select>
                 </div>
 
-                {/* Inner Paper */}
                 <div>
                   <label className="block font-medium text-sm">Inner Paper</label>
                   <select
@@ -114,7 +110,6 @@ const OptionalItemForm = ({
                   </select>
                 </div>
 
-                {/* Medium Paper */}
                 <div>
                   <label className="block font-medium text-sm">Medium Paper</label>
                   <select
@@ -131,7 +126,6 @@ const OptionalItemForm = ({
                   </select>
                 </div>
 
-                {/* Outer Paper */}
                 <div>
                   <label className="block font-medium text-sm">Outer Paper</label>
                   <select
@@ -160,9 +154,8 @@ export default function AddMastercardPage() {
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
 
-  // state form mastercard + data opsional
   const [form, setForm] = useState({
-    nomc: "",
+    nomc: "", // ✅ Kosong, backend akan generate
     customer_id: "",
     nama_barang: "",
     type_box_id: "",
@@ -183,36 +176,64 @@ export default function AddMastercardPage() {
     pcs_per_ikat: ""
   });
 
-  // State untuk data opsional dengan struktur yang benar
   const [layers, setLayers] = useState([]);
   const [pads, setPads] = useState([]);
   const [partisiPanjang, setPartisiPanjang] = useState([]);
   const [partisiLebar, setPartisiLebar] = useState([]);
 
-  // state dropdown
   const [customers, setCustomers] = useState([]);
   const [typeBoxes, setTypeBoxes] = useState([]);
   const [flutes, setFlutes] = useState([]);
   const [papers, setPapers] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // ambil data dropdown
+  // ✅ Fetch dropdown data SAJA (tanpa fetch NoMC)
   useEffect(() => {
     (async () => {
       try {
         setLoading(true);
-        const customersResponse = await getCustomers(token);
-        const typeBoxesResponse = await getTypeBoxes(token);
-        const flutesResponse = await getFlutes(token);
-        const papersResponse = await getPaperSpecs(token);
+        
+        // Fetch dropdown data (TANPA NoMC)
+        const [customersRes, typeBoxesRes, flutesRes, papersRes] = await Promise.all([
+          getCustomers(token),
+          getTypeBoxes(token),
+          getFlutes(token),
+          getPaperSpecs(token)
+        ]);
 
-        setCustomers(Array.isArray(customersResponse) ? customersResponse : customersResponse.data || []);
-        setTypeBoxes(Array.isArray(typeBoxesResponse) ? typeBoxesResponse : typeBoxesResponse.data || []);
-        setFlutes(Array.isArray(flutesResponse) ? flutesResponse : flutesResponse.items || flutesResponse.data || []);
-        setPapers(Array.isArray(papersResponse) ? papersResponse : papersResponse.data || []);
+        console.log("✅ Customers Response:", customersRes);
+        console.log("✅ TypeBoxes Response:", typeBoxesRes);
+        console.log("✅ Flutes Response:", flutesRes);
+        console.log("✅ Papers Response:", papersRes);
+
+        // ✅ PERBAIKAN: Handle berbagai format response
+        setCustomers(
+          Array.isArray(customersRes) ? customersRes : 
+          customersRes?.data ? customersRes.data : 
+          customersRes?.items ? customersRes.items : []
+        );
+        
+        setTypeBoxes(
+          Array.isArray(typeBoxesRes) ? typeBoxesRes : 
+          typeBoxesRes?.data ? typeBoxesRes.data : 
+          typeBoxesRes?.items ? typeBoxesRes.items : []
+        );
+        
+        setFlutes(
+          Array.isArray(flutesRes) ? flutesRes : 
+          flutesRes?.items ? flutesRes.items : 
+          flutesRes?.data ? flutesRes.data : []
+        );
+        
+        setPapers(
+          Array.isArray(papersRes) ? papersRes : 
+          papersRes?.data ? papersRes.data : 
+          papersRes?.items ? papersRes.items : []
+        );
 
       } catch (err) {
-        console.error("Gagal fetch dropdown:", err);
+        console.error("❌ Error fetching dropdown data:", err);
+        alert("Gagal memuat data: " + err.message);
         setCustomers([]);
         setTypeBoxes([]);
         setFlutes([]);
@@ -228,7 +249,7 @@ export default function AddMastercardPage() {
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  // Handler untuk data opsional dengan struktur yang benar
+  // Handler untuk data opsional
   const addLayer = () => {
     setLayers(prev => [...prev, { 
       ukuran: '', 
@@ -244,15 +265,14 @@ export default function AddMastercardPage() {
     setLayers(prev => prev.filter((_, i) => i !== index));
   };
 
-const updateLayer = (index, field, value) => {
-  setLayers(prev => prev.map((layer, i) => 
-    i === index ? { 
-      ...layer, 
-      [field === 'flute_id' ? 'flutes_id' : field]: value // PERBAIKAN: Mapping field name
-    } : layer
-  ));
-};
-
+  const updateLayer = (index, field, value) => {
+    setLayers(prev => prev.map((layer, i) => 
+      i === index ? { 
+        ...layer, 
+        [field === 'flute_id' ? 'flutes_id' : field]: value
+      } : layer
+    ));
+  };
 
   const addPad = () => {
     setPads(prev => [...prev, { 
@@ -271,140 +291,130 @@ const updateLayer = (index, field, value) => {
 
   const updatePad = (index, field, value) => {
     setPads(prev => prev.map((pad, i) => 
-     i === index ? { 
-      ...pad, 
-      [field === 'flute_id' ? 'flutes_id' : field]: value // PERBAIKAN: Mapping field name
-    } : pad
-  ));
+      i === index ? { 
+        ...pad, 
+        [field === 'flute_id' ? 'flutes_id' : field]: value
+      } : pad
+    ));
   };
 
-const addPartisiPanjang = () => {
-  setPartisiPanjang(prev => [...prev, { 
-    ukuran: '', 
-    qty: '', 
-    flutes_id: '', 
-    inner_paper_id: '', 
-    medium_paper_id: '', 
-    outer_paper_id: '' 
-  }]);
-};
+  const addPartisiPanjang = () => {
+    setPartisiPanjang(prev => [...prev, { 
+      ukuran: '', 
+      qty: '', 
+      flutes_id: '', 
+      inner_paper_id: '', 
+      medium_paper_id: '', 
+      outer_paper_id: '' 
+    }]);
+  };
 
-const removePartisiPanjang = (index) => {
-  setPartisiPanjang(prev => prev.filter((_, i) => i !== index));
-};
+  const removePartisiPanjang = (index) => {
+    setPartisiPanjang(prev => prev.filter((_, i) => i !== index));
+  };
 
-const updatePartisiPanjang = (index, field, value) => {
-  setPartisiPanjang(prev => prev.map((partisi, i) => 
-    i === index ? { ...partisi, [field]: value } : partisi
-  ));
-};
+  const updatePartisiPanjang = (index, field, value) => {
+    setPartisiPanjang(prev => prev.map((partisi, i) => 
+      i === index ? { ...partisi, [field]: value } : partisi
+    ));
+  };
 
-const addPartisiLebar = () => {
-  setPartisiLebar(prev => [...prev, { 
-    ukuran: '', 
-    qty: '', 
-    flutes_id: '', 
-    inner_paper_id: '', 
-    medium_paper_id: '', 
-    outer_paper_id: '' 
-  }]);
-};
+  const addPartisiLebar = () => {
+    setPartisiLebar(prev => [...prev, { 
+      ukuran: '', 
+      qty: '', 
+      flutes_id: '', 
+      inner_paper_id: '', 
+      medium_paper_id: '', 
+      outer_paper_id: '' 
+    }]);
+  };
 
-const removePartisiLebar = (index) => {
-  setPartisiLebar(prev => prev.filter((_, i) => i !== index));
-};
+  const removePartisiLebar = (index) => {
+    setPartisiLebar(prev => prev.filter((_, i) => i !== index));
+  };
 
-const updatePartisiLebar = (index, field, value) => {
-  setPartisiLebar(prev => prev.map((partisi, i) => 
-    i === index ? { ...partisi, [field]: value } : partisi
-  ));
-};
+  const updatePartisiLebar = (index, field, value) => {
+    setPartisiLebar(prev => prev.map((partisi, i) => 
+      i === index ? { ...partisi, [field]: value } : partisi
+    ));
+  };
 
-const handleSubmit = async (e) => {
-  e.preventDefault();
-  try {
-    if (!form.nomc || !form.customer_id || !form.nama_barang) {
-      alert("NoMC, Customer, dan Nama Barang wajib diisi!");
-      return;
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      // ✅ PERUBAHAN: Tidak perlu cek NoMC karena sudah auto-generated
+      if (!form.customer_id || !form.nama_barang) {
+        alert("Customer dan Nama Barang wajib diisi!");
+        return;
+      }
+
+      // Siapkan array colors
+      const colorsArray = [];
+      if (form.warna_1) colorsArray.push(form.warna_1);
+      if (form.warna_2) colorsArray.push(form.warna_2);
+      if (form.warna_3) colorsArray.push(form.warna_3);
+      if (form.warna_4) colorsArray.push(form.warna_4);
+
+      // Struktur mastercard
+      const mastercardData = {
+        // ✅ TIDAK PERLU kirim nomc, backend akan generate otomatis
+        customer_id: parseInt(form.customer_id),
+        nama_barang: form.nama_barang,
+        type_box_id: form.type_box_id ? parseInt(form.type_box_id) : null,
+        panjang: parseInt(form.panjang) || 0,
+        lebar: parseInt(form.lebar) || 0,
+        tinggi: parseInt(form.tinggi) || 0,
+        flute_id: form.flute_id ? parseInt(form.flute_id) : null,
+        inner_paper_id: form.inner_paper_id ? parseInt(form.inner_paper_id) : null,
+        medium_paper_id: form.medium_paper_id ? parseInt(form.medium_paper_id) : null,
+        outer_paper_id: form.outer_paper_id ? parseInt(form.outer_paper_id) : null,
+        colors_count: parseInt(form.colors_count) || 0,
+        colors: colorsArray.length > 0 ? colorsArray : null,
+        joint_type: form.joint_type || null,
+        pcs_per_ikat: parseInt(form.pcs_per_ikat) || 0,
+        type_packing: form.type_packing || null,
+        warna_1: form.warna_1 || null,
+        warna_2: form.warna_2 || null,
+        warna_3: form.warna_3 || null,
+        warna_4: form.warna_4 || null
+      };
+
+      // Struktur data opsional
+      const prepareOptionalData = (items) => 
+        items.filter(item => item.ukuran || item.qty).map(item => ({
+          ukuran: parseInt(item.ukuran) || 0,
+          qty: parseInt(item.qty) || 0,
+          flutes_id: item.flutes_id ? parseInt(item.flutes_id) : null,
+          inner_paper_id: item.inner_paper_id ? parseInt(item.inner_paper_id) : null,
+          medium_paper_id: item.medium_paper_id ? parseInt(item.medium_paper_id) : null,
+          outer_paper_id: item.outer_paper_id ? parseInt(item.outer_paper_id) : null
+        }));
+
+      const completeData = {
+        mastercard: mastercardData,
+        layers: prepareOptionalData(layers),
+        pads: prepareOptionalData(pads),
+        partisiPanjang: prepareOptionalData(partisiPanjang),
+        partisiLebar: prepareOptionalData(partisiLebar)
+      };
+
+      console.log("Data yang dikirim:", JSON.stringify(completeData, null, 2));
+
+      const result = await createMastercardComplete(token, completeData);
+      alert(`Master Card berhasil ditambahkan dengan NoMC: ${result.data.nomc}`);
+      navigate("/mastercards");
+    } catch (err) {
+      console.error("Error:", err);
+      alert(`Gagal: ${err.message}`);
     }
-
-    // ✅ PERBAIKAN 1: Siapkan array colors dari warna_1 sampai warna_4
-    const colorsArray = [];
-    if (form.warna_1) colorsArray.push(form.warna_1);
-    if (form.warna_2) colorsArray.push(form.warna_2);
-    if (form.warna_3) colorsArray.push(form.warna_3);
-    if (form.warna_4) colorsArray.push(form.warna_4);
-
-    // ✅ PERBAIKAN 2: Struktur mastercard yang benar
-    const mastercardData = {
-      nomc: form.nomc,
-      customer_id: parseInt(form.customer_id),
-      nama_barang: form.nama_barang,
-      type_box_id: form.type_box_id ? parseInt(form.type_box_id) : null,
-      panjang: parseInt(form.panjang) || 0,
-      lebar: parseInt(form.lebar) || 0,
-      tinggi: parseInt(form.tinggi) || 0,
-      flute_id: form.flute_id ? parseInt(form.flute_id) : null,
-      inner_paper_id: form.inner_paper_id ? parseInt(form.inner_paper_id) : null,
-      medium_paper_id: form.medium_paper_id ? parseInt(form.medium_paper_id) : null,
-      outer_paper_id: form.outer_paper_id ? parseInt(form.outer_paper_id) : null,
-      colors_count: parseInt(form.colors_count) || 0,
-      colors: colorsArray.length > 0 ? colorsArray : null, // ✅ Kirim sebagai array
-      joint_type: form.joint_type || null,
-      pcs_per_ikat: parseInt(form.pcs_per_ikat) || 0,
-      type_packing: form.type_packing || null,
-      // ✅ Opsional: tetap kirim field terpisah jika backend membutuhkan
-      warna_1: form.warna_1 || null,
-      warna_2: form.warna_2 || null,
-      warna_3: form.warna_3 || null,
-      warna_4: form.warna_4 || null
-    };
-
-    // ✅ PERBAIKAN 3: Struktur data opsional yang benar
-    // Di prepareOptionalData function:
-     const prepareOptionalData = (items) => 
-      items.filter(item => item.ukuran || item.qty).map(item => ({
-      ukuran: parseInt(item.ukuran) || 0,
-      qty: parseInt(item.qty) || 0,
-      flutes_id: item.flutes_id ? parseInt(item.flutes_id) : null, // ✅ Sudah benar
-      inner_paper_id: item.inner_paper_id ? parseInt(item.inner_paper_id) : null,
-      medium_paper_id: item.medium_paper_id ? parseInt(item.medium_paper_id) : null,
-      outer_paper_id: item.outer_paper_id ? parseInt(item.outer_paper_id) : null
-    }));
-
-    const completeData = {
-      mastercard: mastercardData,
-      layers: prepareOptionalData(layers),
-      pads: prepareOptionalData(pads),
-      partisiPanjang: prepareOptionalData(partisiPanjang),
-      partisiLebar: prepareOptionalData(partisiLebar)
-    };
-
-  console.log("🔍 LAYERS DATA:", layers);
-  console.log("🔍 PADS DATA:", pads);
-  console.log("🔍 PARTISI PANJANG:", partisiPanjang);
-  console.log("🔍 PARTISI LEBAR:", partisiLebar);
-
-    console.log("🔍 DATA YANG DIKIRIM (DIPERBAIKI):", JSON.stringify(completeData, null, 2));
-
-    await createMastercardComplete(token, completeData);
-    alert("Master Card berhasil ditambahkan!");
-    navigate("/mastercards");
-  } catch (err) {
-    if (err.message.includes('customer_id must be unique')) {
-      alert("Error: Customer ini sudah memiliki Master Card. Silakan pilih customer lain atau hubungi administrator.");
-    } else {
-    console.error("❌ ERROR:", err);
-    alert(`Gagal: ${err.message}`);
-    }
-  }
-};
+  };
 
   if (loading) {
     return (
       <div className="p-6">
         <div className="bg-white p-6 rounded shadow">
-          <p>Loading data dropdown...</p>
+          <p>Loading data...</p>
         </div>
       </div>
     );
@@ -416,18 +426,17 @@ const handleSubmit = async (e) => {
         <h1 className="text-xl font-bold mb-4">Tambah Master Card</h1>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* NoMC */}
-          <div>
-            <label className="block font-medium">NoMC <span className="text-red-500">*</span></label>
-            <input
-              type="text"
-              name="nomc"
-              value={form.nomc}
-              onChange={handleChange}
-              required
-              className="border p-2 rounded w-full"
-              placeholder="Masukkan NoMC"
-            />
+          {/* NoMC - INFO ONLY */}
+          <div className="bg-blue-50 border border-blue-300 rounded p-4">
+            <label className="block font-medium text-blue-800">
+              NoMC (Auto-Generated)
+            </label>
+            <div className="text-gray-700 p-2 bg-white rounded border mt-1">
+              Akan dibuat otomatis saat data disimpan (Format: PS-0001, PS-0002, ...)
+            </div>
+            <p className="text-sm text-blue-600 mt-1">
+              Nomor akan di-generate oleh sistem saat Anda klik "Simpan Master Card"
+            </p>
           </div>
 
           {/* Customer */}
@@ -441,15 +450,12 @@ const handleSubmit = async (e) => {
               required
             >
               <option value="">-- Pilih Customer --</option>
-              {Array.isArray(customers) && customers.map((c) => (
+              {customers.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
               ))}
             </select>
-            {customers.length === 0 && (
-              <p className="text-sm text-gray-500 mt-1">Tidak ada data customer tersedia</p>
-            )}
           </div>
 
           {/* Nama Barang */}
@@ -476,7 +482,7 @@ const handleSubmit = async (e) => {
               className="border p-2 rounded w-full"
             >
               <option value="">-- Pilih Type Box --</option>
-              {Array.isArray(typeBoxes) && typeBoxes.map((tb) => (
+              {typeBoxes.map((tb) => (
                 <option key={tb.id} value={tb.id}>
                   {tb.code}
                 </option>
@@ -534,7 +540,7 @@ const handleSubmit = async (e) => {
               className="border p-2 rounded w-full"
             >
               <option value="">-- Pilih Flute --</option>
-              {Array.isArray(flutes) && flutes.map((f) => (
+              {flutes.map((f) => (
                 <option key={f.id} value={f.id}>
                   {f.kode_flute}
                 </option>
@@ -542,7 +548,7 @@ const handleSubmit = async (e) => {
             </select>
           </div>
 
-          {/* Paper */}
+          {/* Paper Specs */}
           <div className="grid grid-cols-3 gap-4">
             <div>
               <label className="block font-medium">Inner Paper</label>
@@ -553,7 +559,7 @@ const handleSubmit = async (e) => {
                 className="border p-2 rounded w-full"
               >
                 <option value="">-- Pilih Paper --</option>
-                {Array.isArray(papers) && papers.map((p) => (
+                {papers.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.code ? `${p.code} - ${p.paper_type || ''}` : p.name || `Paper ${p.id}`}
                   </option>
@@ -569,7 +575,7 @@ const handleSubmit = async (e) => {
                 className="border p-2 rounded w-full"
               >
                 <option value="">-- Pilih Paper --</option>
-                {Array.isArray(papers) && papers.map((p) => (
+                {papers.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.code ? `${p.code} - ${p.paper_type || ''}` : p.name || `Paper ${p.id}`}
                   </option>
@@ -585,7 +591,7 @@ const handleSubmit = async (e) => {
                 className="border p-2 rounded w-full"
               >
                 <option value="">-- Pilih Paper --</option>
-                {Array.isArray(papers) && papers.map((p) => (
+                {papers.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.code ? `${p.code} - ${p.paper_type || ''}` : p.name || `Paper ${p.id}`}
                   </option>
@@ -609,7 +615,7 @@ const handleSubmit = async (e) => {
             <p className="text-sm text-gray-500 mt-1">Maksimal 4 warna</p>
           </div>
 
-          {/* Warna 1-4 - Show based on colors_count */}
+          {/* Warna 1-4 */}
           {parseInt(form.colors_count) >= 1 && (
             <div className="border-t pt-4">
               <h3 className="font-medium text-gray-700 mb-3">Detail Warna</h3>
@@ -745,6 +751,7 @@ const handleSubmit = async (e) => {
           <div className="bg-blue-50 p-4 rounded">
             <h3 className="font-medium text-blue-800 mb-2">Informasi:</h3>
             <ul className="text-sm text-blue-700 space-y-1">
+              <li>• NoMC dibuat otomatis oleh sistem (Format: PS-0001, PS-0002, ...)</li>
               <li>• Data yang bertanda (*) merah wajib diisi</li>
               <li>• Data tambahan di bawah bersifat opsional dan dapat diisi sesuai kebutuhan pemesanan</li>
             </ul>
@@ -752,7 +759,7 @@ const handleSubmit = async (e) => {
 
           <hr className="border-gray-300" />
 
-          {/* SECTION DATA OPSIONAL YANG SUDAH DIPERBAIKI */}
+          {/* SECTION DATA OPSIONAL */}
           <div className="space-y-6">
             <h2 className="text-lg font-semibold text-gray-800 border-b pb-2">
               Data Opsional (Sesuai Kebutuhan Pemesanan)
@@ -760,7 +767,6 @@ const handleSubmit = async (e) => {
 
             {/* Layers Section */}
             <OptionalItemForm
-              type="layers"
               items={layers}
               onAdd={addLayer}
               onRemove={removeLayer}
@@ -772,7 +778,6 @@ const handleSubmit = async (e) => {
 
             {/* Pads Section */}
             <OptionalItemForm
-              type="pads"
               items={pads}
               onAdd={addPad}
               onRemove={removePad}
@@ -784,7 +789,6 @@ const handleSubmit = async (e) => {
 
             {/* Partisi Panjang Section */}
             <OptionalItemForm
-              type="partisiPanjang"
               items={partisiPanjang}
               onAdd={addPartisiPanjang}
               onRemove={removePartisiPanjang}
@@ -796,7 +800,6 @@ const handleSubmit = async (e) => {
 
             {/* Partisi Lebar Section */}
             <OptionalItemForm
-              type="partisiLebar"
               items={partisiLebar}
               onAdd={addPartisiLebar}
               onRemove={removePartisiLebar}

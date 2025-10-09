@@ -4,16 +4,12 @@ import { useState, useEffect, useCallback } from "react";
 import { useMastercards } from "../hooks/useMastercards";
 import { 
   getLayersByNomc, 
-  createLayers, 
   deleteLayer,
   getPadsByNomc, 
-  createPads, 
   deletePad,
   getPartisiPanjangByNomc, 
-  createPartisiPanjang, 
   deletePartisiPanjang,
   getPartisiLebarByNomc, 
-  createPartisiLebar, 
   deletePartisiLebar
 } from "../services/mastercardServices";
 
@@ -94,9 +90,7 @@ export default function MastercardPage() {
   const [deleting, setDeleting] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
   const [selectedDetail, setSelectedDetail] = useState(null);
-  const [addModalOpen, setAddModalOpen] = useState(false);
-  const [addModalType, setAddModalType] = useState('');
-  const [addForm, setAddForm] = useState({});
+  // ❌ HAPUS: State untuk modal tambah data (tidak dipakai lagi)
 
   // State untuk additional data dengan struktur yang lebih baik
   const [additionalData, setAdditionalData] = useState({
@@ -215,72 +209,7 @@ export default function MastercardPage() {
     });
   };
 
-  // Handler untuk modal tambah data
-  const openAddModal = (type) => {
-    setAddModalType(type);
-    setAddForm({});
-    setAddModalOpen(true);
-  };
-
-  const closeAddModal = () => {
-    setAddModalOpen(false);
-    setAddModalType('');
-    setAddForm({});
-  };
-
-  const handleAddFormChange = (e) => {
-    const { name, value, type } = e.target;
-    setAddForm(prev => ({ 
-      ...prev, 
-      [name]: type === 'number' ? parseFloat(value) || 0 : value 
-    }));
-  };
-
-  const handleAddSubmit = async (e) => {
-    e.preventDefault();
-    if (!selectedDetail?.nomc) return;
-
-    try {
-      // Jika backend offline, kita tidak bisa menambah data
-      if (error) {
-        throw new Error('Backend offline. Tidak dapat menambah data saat ini.');
-      }
-
-      const nomc = selectedDetail.nomc;
-      const payload = { ...addForm };
-      
-      // Validasi input
-      if (!payload.qty || payload.qty <= 0) {
-        alert('Quantity harus diisi dan lebih dari 0');
-        return;
-      }
-
-      switch (addModalType) {
-        case 'layer':
-          await createLayers(token, nomc, [payload]);
-          break;
-        case 'pad':
-          await createPads(token, nomc, [payload]);
-          break;
-        case 'partisi_panjang':
-          await createPartisiPanjang(token, nomc, [payload]);
-          break;
-        case 'partisi_lebar':
-          await createPartisiLebar(token, nomc, [payload]);
-          break;
-        default:
-          throw new Error('Tipe data tidak valid');
-      }
-
-      // Refresh data
-      await loadAdditionalData(nomc);
-      closeAddModal();
-      alert(`${addModalType.replace('_', ' ')} berhasil ditambahkan!`);
-    } catch (err) {
-      console.error("Error adding data:", err);
-      alert(`Gagal menambahkan ${addModalType.replace('_', ' ')}: ${err.message}`);
-    }
-  };
+  // ❌ HAPUS: Handler untuk modal tambah data (tidak dipakai lagi)
 
   // Handler untuk hapus data tambahan
   const handleDeleteAdditional = async (type, id) => {
@@ -350,38 +279,7 @@ export default function MastercardPage() {
     return colors.length > 0 ? colors.join(", ") : "-";
   };
 
-  const getAddFormFields = () => {
-    const fields = [
-      {
-        name: 'ukuran',
-        label: 'Ukuran',
-        type: 'number',
-        step: '0.01',
-        required: true
-      },
-      {
-        name: 'qty',
-        label: 'Quantity',
-        type: 'number',
-        required: true
-      }
-    ];
-
-    return fields.map(field => (
-      <div key={field.name}>
-        <label className="block font-medium mb-1">{field.label}</label>
-        <input
-          type={field.type}
-          name={field.name}
-          step={field.step}
-          value={addForm[field.name] || ''}
-          onChange={handleAddFormChange}
-          className="border p-2 rounded w-full"
-          required={field.required}
-        />
-      </div>
-    ));
-  };
+  // ❌ HAPUS: Helper untuk form tambah data (tidak dipakai lagi)
 
   // ✅ FUNGSI BARU: Helper untuk render detail item dengan info lengkap
   const renderItemDetail = (item) => {
@@ -416,39 +314,7 @@ export default function MastercardPage() {
     );
   };
 
-  // Render modal tambah data
-  const renderAddModal = () => (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black opacity-30" onClick={closeAddModal} />
-      <div className="relative bg-white rounded-lg shadow-lg w-full max-w-md p-6 z-10">
-        <h3 className="text-lg font-semibold mb-4">
-          Tambah {addModalType.replace('_', ' ')}
-        </h3>
-        
-        <form onSubmit={handleAddSubmit}>
-          <div className="space-y-3">
-            {getAddFormFields()}
-          </div>
-          
-          <div className="flex gap-2 mt-6">
-            <button
-              type="submit"
-              className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600"
-            >
-              Simpan
-            </button>
-            <button
-              type="button"
-              onClick={closeAddModal}
-              className="bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400"
-            >
-              Batal
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
+  // ❌ HAPUS: Render modal tambah data (tidak dipakai lagi)
 
   // Render modal konfirmasi delete
   const renderDeleteModal = () => (
@@ -592,11 +458,11 @@ export default function MastercardPage() {
                             👁️
                           </button>
                           <button
-                            onClick={() => navigate(`/mastercards/edit/${mc.nomc}`)}
+                            onClick={() => navigate(`/mastercards/clone/${mc.nomc}`)}
                             className="p-1 text-blue-600 hover:text-blue-800 transition-colors"
-                            title="Edit"
+                            title="Clone"
                           >
-                            ✏️
+                            📋
                           </button>
                           <button
                             onClick={() => openDeleteConfirm(mc)}
@@ -736,14 +602,7 @@ export default function MastercardPage() {
                     <div className="border rounded-lg p-4">
                       <div className="flex justify-between items-center mb-3">
                         <h4 className="font-medium">Layers</h4>
-                        {!error && (
-                          <button
-                            onClick={() => openAddModal('layer')}
-                            className="text-sm bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600"
-                          >
-                            + Tambah
-                          </button>
-                        )}
+                        {/* ❌ HAPUS tombol tambah */}
                       </div>
                       
                       {additionalData.layers.length === 0 ? (
@@ -772,14 +631,7 @@ export default function MastercardPage() {
                     <div className="border rounded-lg p-4">
                       <div className="flex justify-between items-center mb-3">
                         <h4 className="font-medium">Pads</h4>
-                        {!error && (
-                          <button
-                            onClick={() => openAddModal('pad')}
-                            className="text-sm bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600"
-                          >
-                            + Tambah
-                          </button>
-                        )}
+                        {/* ❌ HAPUS tombol tambah */}
                       </div>
                       
                       {additionalData.pads.length === 0 ? (
@@ -808,14 +660,7 @@ export default function MastercardPage() {
                     <div className="border rounded-lg p-4">
                       <div className="flex justify-between items-center mb-3">
                         <h4 className="font-medium">Partisi Panjang</h4>
-                        {!error && (
-                          <button
-                            onClick={() => openAddModal('partisi_panjang')}
-                            className="text-sm bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600"
-                          >
-                            + Tambah
-                          </button>
-                        )}
+                        {/* ❌ HAPUS tombol tambah */}
                       </div>
                       
                       {additionalData.partisiPanjang.length === 0 ? (
@@ -844,14 +689,7 @@ export default function MastercardPage() {
                     <div className="border rounded-lg p-4">
                       <div className="flex justify-between items-center mb-3">
                         <h4 className="font-medium">Partisi Lebar</h4>
-                        {!error && (
-                          <button
-                            onClick={() => openAddModal('partisi_lebar')}
-                            className="text-sm bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600"
-                          >
-                            + Tambah
-                          </button>
-                        )}
+                        {/* ❌ HAPUS tombol tambah */}
                       </div>
                       
                       {additionalData.partisiLebar.length === 0 ? (
@@ -891,8 +729,7 @@ export default function MastercardPage() {
         </div>
       )}
 
-      {/* Modal Tambah Data */}
-      {addModalOpen && renderAddModal()}
+      {/* ❌ HAPUS: Modal Tambah Data */}
 
       {/* Modal Konfirmasi Hapus */}
       {confirmOpen && renderDeleteModal()}
