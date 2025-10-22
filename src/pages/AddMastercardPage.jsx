@@ -1,17 +1,35 @@
 // src/pages/AddMastercardPage.jsx
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import Select from "react-select"; // ✅ TAMBAHAN: Import react-select
 import {
   getCustomers,
   getTypeBoxes,
   getFlutes,
   getPaperSpecs,
   createMastercardComplete,
-  //getNextNomc, // ✅ TAMBAHAN
+  generatePaperCombinations,
+  parsePaperCombination,
   JOINT_TYPE_OPTIONS, 
   TYPE_PACKING_OPTIONS, 
   WARNA_OPTIONS 
 } from "../services/mastercardServices";
+
+// ✅ TAMBAHAN: Custom styles untuk react-select agar matching dengan design
+const customSelectStyles = {
+  control: (base) => ({
+    ...base,
+    minHeight: '42px',
+    borderColor: '#d1d5db',
+    '&:hover': {
+      borderColor: '#9ca3af'
+    }
+  }),
+  menu: (base) => ({
+    ...base,
+    zIndex: 9999
+  })
+};
 
 // Component untuk form item opsional
 const OptionalItemForm = ({ 
@@ -21,7 +39,7 @@ const OptionalItemForm = ({
   onUpdate,
   title,
   flutes,
-  papers
+  paperCombinations
 }) => {
   return (
     <div className="border rounded-lg p-4 bg-gray-50">
@@ -55,7 +73,7 @@ const OptionalItemForm = ({
               
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 <div>
-                  <label className="block font-medium text-sm">Ukuran (mm)</label>
+                  <label className="block font-medium text-sm mb-1">Ukuran (mm)</label>
                   <input
                     type="number"
                     value={item.ukuran}
@@ -67,7 +85,7 @@ const OptionalItemForm = ({
                 </div>
 
                 <div>
-                  <label className="block font-medium text-sm">Quantity</label>
+                  <label className="block font-medium text-sm mb-1">Quantity</label>
                   <input
                     type="number"
                     value={item.qty}
@@ -79,7 +97,7 @@ const OptionalItemForm = ({
                 </div>
 
                 <div>
-                  <label className="block font-medium text-sm">Flute</label>
+                  <label className="block font-medium text-sm mb-1">Flute</label>
                   <select
                     value={item.flutes_id || ''}
                     onChange={(e) => onUpdate(index, 'flutes_id', e.target.value)}
@@ -94,52 +112,24 @@ const OptionalItemForm = ({
                   </select>
                 </div>
 
-                <div>
-                  <label className="block font-medium text-sm">Inner Paper</label>
-                  <select
-                    value={item.inner_paper_id}
-                    onChange={(e) => onUpdate(index, 'inner_paper_id', e.target.value)}
-                    className="border p-2 rounded w-full"
-                  >
-                    <option value="">-- Pilih Paper --</option>
-                    {papers.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.code ? `${p.code} - ${p.paper_type || ''}` : p.name || `Paper ${p.id}`}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-medium text-sm">Medium Paper</label>
-                  <select
-                    value={item.medium_paper_id}
-                    onChange={(e) => onUpdate(index, 'medium_paper_id', e.target.value)}
-                    className="border p-2 rounded w-full"
-                  >
-                    <option value="">-- Pilih Paper --</option>
-                    {papers.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.code ? `${p.code} - ${p.paper_type || ''}` : p.name || `Paper ${p.id}`}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-medium text-sm">Outer Paper</label>
-                  <select
-                    value={item.outer_paper_id}
-                    onChange={(e) => onUpdate(index, 'outer_paper_id', e.target.value)}
-                    className="border p-2 rounded w-full"
-                  >
-                    <option value="">-- Pilih Paper --</option>
-                    {papers.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.code ? `${p.code} - ${p.paper_type || ''}` : p.name || `Paper ${p.id}`}
-                      </option>
-                    ))}
-                  </select>
+                {/* ✅ PERUBAHAN: Gunakan react-select untuk searchable dropdown */}
+                <div className="md:col-span-2 lg:col-span-3">
+                  <label className="block font-medium text-sm mb-1">
+                    Paper Combination (Inner/Medium/Outer)
+                  </label>
+                  <Select
+                    options={paperCombinations}
+                    value={paperCombinations.find(c => c.value === item.paper_combination) || null}
+                    onChange={(selected) => onUpdate(index, 'paper_combination', selected?.value || '')}
+                    placeholder="Ketik atau pilih kombinasi paper..."
+                    isClearable
+                    isSearchable
+                    styles={customSelectStyles}
+                    noOptionsMessage={() => "Tidak ada kombinasi yang cocok"}
+                  />
+                  <p className="text-xs text-gray-500 mt-1">
+                    💡 Tip: Ketik kode paper untuk mencari (contoh: K125, K150, dll)
+                  </p>
                 </div>
               </div>
             </div>
@@ -155,7 +145,7 @@ export default function AddMastercardPage() {
   const token = localStorage.getItem("token");
 
   const [form, setForm] = useState({
-    nomc: "", // ✅ Kosong, backend akan generate
+    nomc: "",
     customer_id: "",
     nama_barang: "",
     type_box_id: "",
@@ -163,9 +153,7 @@ export default function AddMastercardPage() {
     lebar: "",
     tinggi: "",
     flute_id: "",
-    inner_paper_id: "",
-    medium_paper_id: "",
-    outer_paper_id: "",
+    paper_combination: "",
     colors_count: 0,
     joint_type: '',
     type_packing: '',
@@ -184,16 +172,15 @@ export default function AddMastercardPage() {
   const [customers, setCustomers] = useState([]);
   const [typeBoxes, setTypeBoxes] = useState([]);
   const [flutes, setFlutes] = useState([]);
-  const [papers, setPapers] = useState([]);
+  const [paperCombinations, setPaperCombinations] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // ✅ Fetch dropdown data SAJA (tanpa fetch NoMC)
+  // Fetch dropdown data
   useEffect(() => {
     (async () => {
       try {
         setLoading(true);
         
-        // Fetch dropdown data (TANPA NoMC)
         const [customersRes, typeBoxesRes, flutesRes, papersRes] = await Promise.all([
           getCustomers(token),
           getTypeBoxes(token),
@@ -206,7 +193,6 @@ export default function AddMastercardPage() {
         console.log("✅ Flutes Response:", flutesRes);
         console.log("✅ Papers Response:", papersRes);
 
-        // ✅ PERBAIKAN: Handle berbagai format response
         setCustomers(
           Array.isArray(customersRes) ? customersRes : 
           customersRes?.data ? customersRes.data : 
@@ -225,11 +211,16 @@ export default function AddMastercardPage() {
           flutesRes?.data ? flutesRes.data : []
         );
         
-        setPapers(
-          Array.isArray(papersRes) ? papersRes : 
+        const papersArray = Array.isArray(papersRes) ? papersRes : 
           papersRes?.data ? papersRes.data : 
-          papersRes?.items ? papersRes.items : []
-        );
+          papersRes?.items ? papersRes.items : [];
+
+        // ✅ Generate kombinasi paper
+        if (papersArray.length > 0) {
+          const combinations = generatePaperCombinations(papersArray);
+          setPaperCombinations(combinations);
+          console.log("✅ Generated Combinations:", combinations.length);
+        }
 
       } catch (err) {
         console.error("❌ Error fetching dropdown data:", err);
@@ -237,7 +228,7 @@ export default function AddMastercardPage() {
         setCustomers([]);
         setTypeBoxes([]);
         setFlutes([]);
-        setPapers([]);
+        setPaperCombinations([]);
       } finally {
         setLoading(false);
       }
@@ -249,15 +240,13 @@ export default function AddMastercardPage() {
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  // Handler untuk data opsional
+  // Handler untuk data opsional dengan paper_combination
   const addLayer = () => {
     setLayers(prev => [...prev, { 
       ukuran: '', 
       qty: '', 
       flutes_id: '', 
-      inner_paper_id: '', 
-      medium_paper_id: '', 
-      outer_paper_id: '' 
+      paper_combination: ''
     }]);
   };
 
@@ -266,12 +255,25 @@ export default function AddMastercardPage() {
   };
 
   const updateLayer = (index, field, value) => {
-    setLayers(prev => prev.map((layer, i) => 
-      i === index ? { 
-        ...layer, 
+    setLayers(prev => prev.map((layer, i) => {
+      if (i !== index) return layer;
+      
+      if (field === 'paper_combination') {
+        const parsed = parsePaperCombination(value);
+        return {
+          ...layer,
+          paper_combination: value,
+          inner_paper_id: parsed.inner_paper_id,
+          medium_paper_id: parsed.medium_paper_id,
+          outer_paper_id: parsed.outer_paper_id
+        };
+      }
+      
+      return {
+        ...layer,
         [field === 'flute_id' ? 'flutes_id' : field]: value
-      } : layer
-    ));
+      };
+    }));
   };
 
   const addPad = () => {
@@ -279,9 +281,7 @@ export default function AddMastercardPage() {
       ukuran: '', 
       qty: '', 
       flutes_id: '', 
-      inner_paper_id: '', 
-      medium_paper_id: '', 
-      outer_paper_id: '' 
+      paper_combination: ''
     }]);
   };
 
@@ -290,12 +290,25 @@ export default function AddMastercardPage() {
   };
 
   const updatePad = (index, field, value) => {
-    setPads(prev => prev.map((pad, i) => 
-      i === index ? { 
-        ...pad, 
+    setPads(prev => prev.map((pad, i) => {
+      if (i !== index) return pad;
+      
+      if (field === 'paper_combination') {
+        const parsed = parsePaperCombination(value);
+        return {
+          ...pad,
+          paper_combination: value,
+          inner_paper_id: parsed.inner_paper_id,
+          medium_paper_id: parsed.medium_paper_id,
+          outer_paper_id: parsed.outer_paper_id
+        };
+      }
+      
+      return {
+        ...pad,
         [field === 'flute_id' ? 'flutes_id' : field]: value
-      } : pad
-    ));
+      };
+    }));
   };
 
   const addPartisiPanjang = () => {
@@ -303,9 +316,7 @@ export default function AddMastercardPage() {
       ukuran: '', 
       qty: '', 
       flutes_id: '', 
-      inner_paper_id: '', 
-      medium_paper_id: '', 
-      outer_paper_id: '' 
+      paper_combination: ''
     }]);
   };
 
@@ -314,9 +325,22 @@ export default function AddMastercardPage() {
   };
 
   const updatePartisiPanjang = (index, field, value) => {
-    setPartisiPanjang(prev => prev.map((partisi, i) => 
-      i === index ? { ...partisi, [field]: value } : partisi
-    ));
+    setPartisiPanjang(prev => prev.map((partisi, i) => {
+      if (i !== index) return partisi;
+      
+      if (field === 'paper_combination') {
+        const parsed = parsePaperCombination(value);
+        return {
+          ...partisi,
+          paper_combination: value,
+          inner_paper_id: parsed.inner_paper_id,
+          medium_paper_id: parsed.medium_paper_id,
+          outer_paper_id: parsed.outer_paper_id
+        };
+      }
+      
+      return { ...partisi, [field]: value };
+    }));
   };
 
   const addPartisiLebar = () => {
@@ -324,9 +348,7 @@ export default function AddMastercardPage() {
       ukuran: '', 
       qty: '', 
       flutes_id: '', 
-      inner_paper_id: '', 
-      medium_paper_id: '', 
-      outer_paper_id: '' 
+      paper_combination: ''
     }]);
   };
 
@@ -335,19 +357,34 @@ export default function AddMastercardPage() {
   };
 
   const updatePartisiLebar = (index, field, value) => {
-    setPartisiLebar(prev => prev.map((partisi, i) => 
-      i === index ? { ...partisi, [field]: value } : partisi
-    ));
+    setPartisiLebar(prev => prev.map((partisi, i) => {
+      if (i !== index) return partisi;
+      
+      if (field === 'paper_combination') {
+        const parsed = parsePaperCombination(value);
+        return {
+          ...partisi,
+          paper_combination: value,
+          inner_paper_id: parsed.inner_paper_id,
+          medium_paper_id: parsed.medium_paper_id,
+          outer_paper_id: parsed.outer_paper_id
+        };
+      }
+      
+      return { ...partisi, [field]: value };
+    }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      // ✅ PERUBAHAN: Tidak perlu cek NoMC karena sudah auto-generated
       if (!form.customer_id || !form.nama_barang) {
         alert("Customer dan Nama Barang wajib diisi!");
         return;
       }
+
+      // Parse paper_combination untuk mendapatkan inner/medium/outer IDs
+      const paperIds = parsePaperCombination(form.paper_combination);
 
       // Siapkan array colors
       const colorsArray = [];
@@ -358,7 +395,6 @@ export default function AddMastercardPage() {
 
       // Struktur mastercard
       const mastercardData = {
-        // ✅ TIDAK PERLU kirim nomc, backend akan generate otomatis
         customer_id: parseInt(form.customer_id),
         nama_barang: form.nama_barang,
         type_box_id: form.type_box_id ? parseInt(form.type_box_id) : null,
@@ -366,9 +402,9 @@ export default function AddMastercardPage() {
         lebar: parseInt(form.lebar) || 0,
         tinggi: parseInt(form.tinggi) || 0,
         flute_id: form.flute_id ? parseInt(form.flute_id) : null,
-        inner_paper_id: form.inner_paper_id ? parseInt(form.inner_paper_id) : null,
-        medium_paper_id: form.medium_paper_id ? parseInt(form.medium_paper_id) : null,
-        outer_paper_id: form.outer_paper_id ? parseInt(form.outer_paper_id) : null,
+        inner_paper_id: paperIds.inner_paper_id ? parseInt(paperIds.inner_paper_id) : null,
+        medium_paper_id: paperIds.medium_paper_id ? parseInt(paperIds.medium_paper_id) : null,
+        outer_paper_id: paperIds.outer_paper_id ? parseInt(paperIds.outer_paper_id) : null,
         colors_count: parseInt(form.colors_count) || 0,
         colors: colorsArray.length > 0 ? colorsArray : null,
         joint_type: form.joint_type || null,
@@ -441,7 +477,7 @@ export default function AddMastercardPage() {
 
           {/* Customer */}
           <div>
-            <label className="block font-medium">Customer <span className="text-red-500">*</span></label>
+            <label className="block font-medium mb-1">Customer <span className="text-red-500">*</span></label>
             <select
               name="customer_id"
               value={form.customer_id}
@@ -460,7 +496,7 @@ export default function AddMastercardPage() {
 
           {/* Nama Barang */}
           <div>
-            <label className="block font-medium">Nama Barang <span className="text-red-500">*</span></label>
+            <label className="block font-medium mb-1">Nama Barang <span className="text-red-500">*</span></label>
             <input
               type="text"
               name="nama_barang"
@@ -474,7 +510,7 @@ export default function AddMastercardPage() {
 
           {/* Type Box */}
           <div>
-            <label className="block font-medium">Type Box</label>
+            <label className="block font-medium mb-1">Type Box</label>
             <select
               name="type_box_id"
               value={form.type_box_id}
@@ -493,7 +529,7 @@ export default function AddMastercardPage() {
           {/* Ukuran */}
           <div className="grid grid-cols-3 gap-4">
             <div>
-              <label className="block font-medium">Panjang (mm)</label>
+              <label className="block font-medium mb-1">Panjang (mm)</label>
               <input
                 type="number"
                 name="panjang"
@@ -505,7 +541,7 @@ export default function AddMastercardPage() {
               />
             </div>
             <div>
-              <label className="block font-medium">Lebar (mm)</label>
+              <label className="block font-medium mb-1">Lebar (mm)</label>
               <input
                 type="number"
                 name="lebar"
@@ -517,7 +553,7 @@ export default function AddMastercardPage() {
               />
             </div>
             <div>
-              <label className="block font-medium">Tinggi (mm)</label>
+              <label className="block font-medium mb-1">Tinggi (mm)</label>
               <input
                 type="number"
                 name="tinggi"
@@ -532,7 +568,7 @@ export default function AddMastercardPage() {
 
           {/* Flute */}
           <div>
-            <label className="block font-medium">Flute</label>
+            <label className="block font-medium mb-1">Flute</label>
             <select
               name="flute_id"
               value={form.flute_id}
@@ -548,61 +584,29 @@ export default function AddMastercardPage() {
             </select>
           </div>
 
-          {/* Paper Specs */}
-          <div className="grid grid-cols-3 gap-4">
-            <div>
-              <label className="block font-medium">Inner Paper</label>
-              <select
-                name="inner_paper_id"
-                value={form.inner_paper_id}
-                onChange={handleChange}
-                className="border p-2 rounded w-full"
-              >
-                <option value="">-- Pilih Paper --</option>
-                {papers.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.code ? `${p.code} - ${p.paper_type || ''}` : p.name || `Paper ${p.id}`}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block font-medium">Medium Paper</label>
-              <select
-                name="medium_paper_id"
-                value={form.medium_paper_id}
-                onChange={handleChange}
-                className="border p-2 rounded w-full"
-              >
-                <option value="">-- Pilih Paper --</option>
-                {papers.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.code ? `${p.code} - ${p.paper_type || ''}` : p.name || `Paper ${p.id}`}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block font-medium">Outer Paper</label>
-              <select
-                name="outer_paper_id"
-                value={form.outer_paper_id}
-                onChange={handleChange}
-                className="border p-2 rounded w-full"
-              >
-                <option value="">-- Pilih Paper --</option>
-                {papers.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.code ? `${p.code} - ${p.paper_type || ''}` : p.name || `Paper ${p.id}`}
-                  </option>
-                ))}
-              </select>
-            </div>
+          {/* ✅ PERUBAHAN: Paper Combination dengan react-select (Searchable) */}
+          <div>
+            <label className="block font-medium mb-1">
+              Paper Combination (Inner/Medium/Outer)
+            </label>
+            <Select
+              options={paperCombinations}
+              value={paperCombinations.find(c => c.value === form.paper_combination) || null}
+              onChange={(selected) => setForm(prev => ({ ...prev, paper_combination: selected?.value || '' }))}
+              placeholder="Ketik atau pilih kombinasi paper..."
+              isClearable
+              isSearchable
+              styles={customSelectStyles}
+              noOptionsMessage={() => "Tidak ada kombinasi yang cocok"}
+            />
+            <p className="text-sm text-gray-500 mt-1">
+              💡 Tip: Ketik kode paper untuk mencari cepat (contoh: K125, K150, dll) | Total kombinasi: {paperCombinations.length}
+            </p>
           </div>
 
           {/* Colors Count */}
           <div>
-            <label className="block font-medium">Jumlah Warna</label>
+            <label className="block font-medium mb-1">Jumlah Warna</label>
             <input
               type="number"
               name="colors_count"
@@ -621,7 +625,7 @@ export default function AddMastercardPage() {
               <h3 className="font-medium text-gray-700 mb-3">Detail Warna</h3>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-medium">Warna 1</label>
+                  <label className="block font-medium mb-1">Warna 1</label>
                   <select
                     name="warna_1"
                     value={form.warna_1}
@@ -639,7 +643,7 @@ export default function AddMastercardPage() {
                 
                 {parseInt(form.colors_count) >= 2 && (
                   <div>
-                    <label className="block font-medium">Warna 2</label>
+                    <label className="block font-medium mb-1">Warna 2</label>
                     <select
                       name="warna_2"
                       value={form.warna_2}
@@ -658,7 +662,7 @@ export default function AddMastercardPage() {
 
                 {parseInt(form.colors_count) >= 3 && (
                   <div>
-                    <label className="block font-medium">Warna 3</label>
+                    <label className="block font-medium mb-1">Warna 3</label>
                     <select
                       name="warna_3"
                       value={form.warna_3}
@@ -677,7 +681,7 @@ export default function AddMastercardPage() {
 
                 {parseInt(form.colors_count) >= 4 && (
                   <div>
-                    <label className="block font-medium">Warna 4</label>
+                    <label className="block font-medium mb-1">Warna 4</label>
                     <select
                       name="warna_4"
                       value={form.warna_4}
@@ -699,7 +703,7 @@ export default function AddMastercardPage() {
 
           {/* Joint Type */}
           <div>
-            <label className="block font-medium">Joint Type</label>
+            <label className="block font-medium mb-1">Joint Type</label>
             <select
               name="joint_type"
               value={form.joint_type}
@@ -717,7 +721,7 @@ export default function AddMastercardPage() {
 
           {/* Pcs per Ikat */}
           <div>
-            <label className="block font-medium">Pcs per Ikat</label>
+            <label className="block font-medium mb-1">Pcs per Ikat</label>
             <input
               type="number"
               name="pcs_per_ikat"
@@ -731,7 +735,7 @@ export default function AddMastercardPage() {
 
           {/* Type Packing */}
           <div>
-            <label className="block font-medium">Type Packing</label>
+            <label className="block font-medium mb-1">Type Packing</label>
             <select
               name="type_packing"
               value={form.type_packing}
@@ -753,6 +757,7 @@ export default function AddMastercardPage() {
             <ul className="text-sm text-blue-700 space-y-1">
               <li>• NoMC dibuat otomatis oleh sistem (Format: PS-0001, PS-0002, ...)</li>
               <li>• Data yang bertanda (*) merah wajib diisi</li>
+              <li>• Paper Combination: Ketik untuk mencari kombinasi dengan cepat</li>
               <li>• Data tambahan di bawah bersifat opsional dan dapat diisi sesuai kebutuhan pemesanan</li>
             </ul>
           </div>
@@ -773,7 +778,7 @@ export default function AddMastercardPage() {
               onUpdate={updateLayer}
               title="Layer"
               flutes={flutes}
-              papers={papers}
+              paperCombinations={paperCombinations}
             />
 
             {/* Pads Section */}
@@ -784,7 +789,7 @@ export default function AddMastercardPage() {
               onUpdate={updatePad}
               title="Pad"
               flutes={flutes}
-              papers={papers}
+              paperCombinations={paperCombinations}
             />
 
             {/* Partisi Panjang Section */}
@@ -795,7 +800,7 @@ export default function AddMastercardPage() {
               onUpdate={updatePartisiPanjang}
               title="Partisi Panjang"
               flutes={flutes}
-              papers={papers}
+              paperCombinations={paperCombinations}
             />
 
             {/* Partisi Lebar Section */}
@@ -806,7 +811,7 @@ export default function AddMastercardPage() {
               onUpdate={updatePartisiLebar}
               title="Partisi Lebar"
               flutes={flutes}
-              papers={papers}
+              paperCombinations={paperCombinations}
             />
           </div>
 

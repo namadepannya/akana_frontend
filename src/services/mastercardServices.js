@@ -1,6 +1,46 @@
 // src/services/mastercardServices.js
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
+// ✅ TAMBAHAN: Helper untuk generate kombinasi paper
+export function generatePaperCombinations(papers) {
+  const combinations = [];
+  
+  // Generate semua kombinasi Inner/Medium/Outer
+  for (let inner of papers) {
+    for (let medium of papers) {
+      for (let outer of papers) {
+        combinations.push({
+          label: `${inner.code}/${medium.code}/${outer.code}`,
+          value: `${inner.id}|${medium.id}|${outer.id}`, // Format: "1|2|3"
+          inner_paper_id: inner.id,
+          medium_paper_id: medium.id,
+          outer_paper_id: outer.id
+        });
+      }
+    }
+  }
+  
+  return combinations;
+}
+
+// ✅ TAMBAHAN: Helper untuk parse kombinasi value
+export function parsePaperCombination(combinationValue) {
+  if (!combinationValue) return { inner: '', medium: '', outer: '' };
+  
+  const [inner, medium, outer] = combinationValue.split('|');
+  return {
+    inner_paper_id: inner,
+    medium_paper_id: medium,
+    outer_paper_id: outer
+  };
+}
+
+// ✅ TAMBAHAN: Helper untuk create kombinasi value dari IDs
+export function createPaperCombinationValue(inner_id, medium_id, outer_id) {
+  if (!inner_id || !medium_id || !outer_id) return '';
+  return `${inner_id}|${medium_id}|${outer_id}`;
+}
+
 // ✅ TAMBAHAN: Get next NoMC untuk auto-increment
 export async function getNextNomc(token) {
   const res = await fetch(`${API_BASE}/mastercards/next-nomc`, {
