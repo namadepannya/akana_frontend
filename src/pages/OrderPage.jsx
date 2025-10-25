@@ -1,0 +1,351 @@
+// src/pages/OrderPage.jsx
+import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useOrders } from "../hooks/useOrders";
+
+export default function OrderPage() {
+  const navigate = useNavigate();
+  const token = localStorage.getItem("token");
+
+  const {
+    orders,
+    loading,
+    removeOrder,
+    pagination,
+    page,
+    limit,
+    search,
+    setPage,
+    setSearch,
+    fetchOrders,
+    error,
+  } = useOrders(token, 1, 10);
+
+  const [q, setQ] = useState(search || "");
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [selectedDetail, setSelectedDetail] = useState(null);
+
+  // Fetch orders on mount and when params change
+  useEffect(() => {
+    fetchOrders({ page, limit, search });
+  }, [page, limit, search, fetchOrders]);
+
+  // Handler untuk modal delete
+  const openDeleteConfirm = (order) => {
+    setSelected(order);
+    setConfirmOpen(true);
+  };
+
+  const closeDeleteConfirm = () => {
+    setConfirmOpen(false);
+    setSelected(null);
+    setDeleting(false);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!selected) return;
+    
+    try {
+      setDeleting(true);
+      await removeOrder(selected.id);
+      await fetchOrders({ page, limit, search });
+      closeDeleteConfirm();
+      alert("Order berhasil dihapus!");
+    } catch (err) {
+      console.error("Gagal menghapus order:", err);
+      alert("Gagal menghapus order. Cek console untuk detail.");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  // Handler untuk modal detail
+  const openDetailModal = (order) => {
+    setSelectedDetail(order);
+    setDetailOpen(true);
+  };
+
+  const closeDetailModal = () => {
+    setDetailOpen(false);
+    setSelectedDetail(null);
+  };
+
+  // Format currency
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency: 'IDR',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0
+    }).format(amount);
+  };
+
+  // Calculate total
+  const calculateTotal = (harga, qty) => {
+    return parseFloat(harga) * parseInt(qty);
+  };
+
+  // Render modal konfirmasi delete
+  const renderDeleteModal = () => (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="absolute inset-0 bg-black opacity-30" onClick={closeDeleteConfirm} />
+      <div className="relative bg-white rounded-lg shadow-lg w-full max-w-md p-6 z-10">
+        <h3 className="text-lg font-semibold text-red-600 mb-2">Konfirmasi Hapus</h3>
+        <p className="mb-4">
+          Hapus Order <strong>{selected?.no_po}</strong>?
+        </p>
+        <div className="flex gap-2">
+          <button
+            onClick={handleConfirmDelete}
+            disabled={deleting}
+            className="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 disabled:opacity-50"
+          >
+            {deleting ? 'Menghapus...' : 'Hapus'}
+          </button>
+          <button
+            onClick={closeDeleteConfirm}
+            className="bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400"
+          >
+            Batal
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  // Render modal detail
+  const renderDetailModal = () => (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="absolute inset-0 bg-black opacity-30" onClick={closeDetailModal} />
+      <div className="relative bg-white rounded-lg shadow-lg w-full max-w-3xl max-h-[90vh] overflow-y-auto z-10">
+        <div className="sticky top-0 bg-white border-b p-6 z-20">
+          <div className="flex justify-between items-center">
+            <h2 className="text-xl font-bold">Detail Order - {selectedDetail?.no_po}</h2>
+            <button
+              onClick={closeDetailModal}
+              className="text-gray-500 hover:text-gray-700 text-2xl"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+
+        <div className="p-6">
+          {/* Data Order */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <div><strong>NO PO:</strong> {selectedDetail?.no_po}</div>
+            <div><strong>NO MC:</strong> {selectedDetail?.no_mc}</div>
+            <div><strong>Harga:</strong> {formatCurrency(selectedDetail?.harga || 0)}</div>
+            <div><strong>Quantity:</strong> {selectedDetail?.qty || 0}</div>
+            <div className="md:col-span-2">
+              <strong>Total:</strong> {formatCurrency(calculateTotal(selectedDetail?.harga || 0, selectedDetail?.qty || 0))}
+            </div>
+          </div>
+
+          {/* Data Mastercard */}
+          {selectedDetail?.mastercard && (
+            <div className="border-t pt-6">
+              <h3 className="font-semibold mb-4 text-lg">Informasi Mastercard</h3>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div><strong>Customer:</strong> {selectedDetail.mastercard.customer?.name || "-"}</div>
+                <div><strong>Nama Barang:</strong> {selectedDetail.mastercard.nama_barang}</div>
+                <div><strong>Type Box:</strong> {selectedDetail.mastercard.typeBox?.code || "-"}</div>
+                <div><strong>Flute:</strong> {selectedDetail.mastercard.flute?.kode_flute || "-"}</div>
+                <div>
+                  <strong>Ukuran:</strong> {selectedDetail.mastercard.panjang} × {selectedDetail.mastercard.lebar} × {selectedDetail.mastercard.tinggi} mm
+                </div>
+                <div><strong>Joint Type:</strong> {selectedDetail.mastercard.joint_type || "-"}</div>
+                <div><strong>Type Packing:</strong> {selectedDetail.mastercard.type_packing || "-"}</div>
+                <div><strong>Pcs per Ikat:</strong> {selectedDetail.mastercard.pcs_per_ikat || "-"}</div>
+              </div>
+
+              {/* Paper Specs */}
+              {(selectedDetail.mastercard.innerPaper || selectedDetail.mastercard.mediumPaper || selectedDetail.mastercard.outerPaper) && (
+                <div className="mb-4">
+                  <h4 className="font-medium mb-2">Paper Specification:</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    {selectedDetail.mastercard.innerPaper && (
+                      <div className="bg-blue-50 p-3 rounded">
+                        <div className="font-medium text-blue-800">Inner Paper</div>
+                        <div className="text-sm">{selectedDetail.mastercard.innerPaper.code || selectedDetail.mastercard.innerPaper.name || '-'}</div>
+                      </div>
+                    )}
+                    {selectedDetail.mastercard.mediumPaper && (
+                      <div className="bg-green-50 p-3 rounded">
+                        <div className="font-medium text-green-800">Medium Paper</div>
+                        <div className="text-sm">{selectedDetail.mastercard.mediumPaper.code || selectedDetail.mastercard.mediumPaper.name || '-'}</div>
+                      </div>
+                    )}
+                    {selectedDetail.mastercard.outerPaper && (
+                      <div className="bg-orange-50 p-3 rounded">
+                        <div className="font-medium text-orange-800">Outer Paper</div>
+                        <div className="text-sm">{selectedDetail.mastercard.outerPaper.code || selectedDetail.mastercard.outerPaper.name || '-'}</div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Warna */}
+              {(selectedDetail.mastercard.warna_1 || selectedDetail.mastercard.warna_2 || selectedDetail.mastercard.warna_3 || selectedDetail.mastercard.warna_4) && (
+                <div>
+                  <h4 className="font-medium mb-2">Warna:</h4>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                    {selectedDetail.mastercard.warna_1 && <span className="bg-gray-100 px-3 py-1 rounded text-sm">Warna 1: {selectedDetail.mastercard.warna_1}</span>}
+                    {selectedDetail.mastercard.warna_2 && <span className="bg-gray-100 px-3 py-1 rounded text-sm">Warna 2: {selectedDetail.mastercard.warna_2}</span>}
+                    {selectedDetail.mastercard.warna_3 && <span className="bg-gray-100 px-3 py-1 rounded text-sm">Warna 3: {selectedDetail.mastercard.warna_3}</span>}
+                    {selectedDetail.mastercard.warna_4 && <span className="bg-gray-100 px-3 py-1 rounded text-sm">Warna 4: {selectedDetail.mastercard.warna_4}</span>}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="p-6">
+      <div className="bg-white rounded-lg shadow">
+        {/* Header */}
+        <div className="p-6 border-b">
+          <div className="flex justify-between items-center">
+            <h1 className="text-2xl font-bold text-gray-800">Orders</h1>
+            <button
+              onClick={() => navigate("/orders/add")}
+              className="bg-orange-500 text-white px-4 py-2 rounded-lg hover:bg-orange-600 transition-colors"
+            >
+              + Tambah Order
+            </button>
+          </div>
+        </div>
+
+        {/* Search */}
+        <div className="p-6 border-b">
+          <input
+            type="text"
+            placeholder="Cari NO PO / NO MC..."
+            value={q}
+            onChange={(e) => {
+              setPage(1);
+              setQ(e.target.value);
+              setSearch(e.target.value);
+            }}
+            className="border border-gray-300 p-2 rounded-lg w-64 focus:outline-none focus:ring-2 focus:ring-orange-500"
+          />
+        </div>
+
+        {/* Content */}
+        <div className="p-6">
+          {loading ? (
+            <div className="text-center py-8">
+              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
+              <p className="mt-2 text-gray-600">Memuat data...</p>
+            </div>
+          ) : error ? (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+              <p className="text-red-700">Error: {error}</p>
+            </div>
+          ) : null}
+
+          {/* Table */}
+          <div className="overflow-x-auto rounded-lg border border-gray-200">
+            <table className="w-full text-left">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="p-3 font-semibold">No.</th>
+                  <th className="p-3 font-semibold">NO PO</th>
+                  <th className="p-3 font-semibold">NO MC</th>
+                  <th className="p-3 font-semibold">Customer</th>
+                  <th className="p-3 font-semibold">Nama Barang</th>
+                  <th className="p-3 font-semibold">Harga</th>
+                  <th className="p-3 font-semibold">Qty</th>
+                  <th className="p-3 font-semibold">Total</th>
+                  <th className="p-3 font-semibold">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {orders.length === 0 && !loading ? (
+                  <tr>
+                    <td colSpan="9" className="p-4 text-center text-gray-500">
+                      Belum ada data Order
+                    </td>
+                  </tr>
+                ) : (
+                  orders.map((order, index) => (
+                    <tr key={order.id} className="border-t hover:bg-gray-50">
+                      <td className="p-3">{(pagination.currentPage - 1) * limit + index + 1}</td>
+                      <td className="p-3 font-medium">{order.no_po}</td>
+                      <td className="p-3">{order.no_mc}</td>
+                      <td className="p-3">{order.mastercard?.customer?.name || "-"}</td>
+                      <td className="p-3">{order.mastercard?.nama_barang || "-"}</td>
+                      <td className="p-3">{formatCurrency(order.harga)}</td>
+                      <td className="p-3">{order.qty}</td>
+                      <td className="p-3 font-semibold">{formatCurrency(calculateTotal(order.harga, order.qty))}</td>
+                      <td className="p-3">
+                        <div className="flex gap-1">
+                          <button
+                            onClick={() => openDetailModal(order)}
+                            className="p-1 text-green-600 hover:text-green-800 transition-colors"
+                            title="Detail"
+                          >
+                            👁️
+                          </button>
+                          {/* ❌ NO EDIT BUTTON - Order tidak bisa diubah */}
+                          <button
+                            onClick={() => openDeleteConfirm(order)}
+                            className="p-1 text-red-600 hover:text-red-800 transition-colors"
+                            title="Hapus"
+                          >
+                            🗑️
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Pagination */}
+          <div className="flex justify-between items-center mt-4">
+            <span className="text-sm text-gray-600">
+              Menampilkan {((pagination.currentPage - 1) * limit) + 1} - {Math.min(pagination.currentPage * limit, pagination.totalItems)} dari {pagination.totalItems} data
+            </span>
+            <div className="flex gap-2">
+              <button
+                disabled={pagination.currentPage <= 1}
+                onClick={() => setPage(pagination.currentPage - 1)}
+                className="px-3 py-1 bg-gray-200 rounded disabled:opacity-50 hover:bg-gray-300"
+              >
+                Prev
+              </button>
+              <span className="px-3 py-1 bg-orange-100 rounded">
+                {pagination.currentPage} / {pagination.totalPages}
+              </span>
+              <button
+                disabled={pagination.currentPage >= pagination.totalPages}
+                onClick={() => setPage(pagination.currentPage + 1)}
+                className="px-3 py-1 bg-gray-200 rounded disabled:opacity-50 hover:bg-gray-300"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Modal Detail */}
+      {detailOpen && selectedDetail && renderDetailModal()}
+
+      {/* Modal Konfirmasi Hapus */}
+      {confirmOpen && renderDeleteModal()}
+    </div>
+  );
+}

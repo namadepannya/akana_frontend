@@ -1,0 +1,81 @@
+// src/services/orderServices.js
+const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:3001";
+
+// Get all orders dengan pagination
+export async function getOrders(token, { page = 1, limit = 10, search = "" }) {
+  const res = await fetch(
+    `${API_BASE}/orders?page=${page}&limit=${limit}&search=${encodeURIComponent(search)}`,
+    {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  if (!res.ok) throw new Error("Gagal memuat orders");
+  return res.json();
+}
+
+// Get single order by ID
+export async function getOrderById(token, id) {
+  const res = await fetch(`${API_BASE}/orders/${id}`, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!res.ok) throw new Error("Gagal memuat order");
+  return res.json();
+}
+
+// Get next NO_PO untuk preview
+export async function getNextNoPo(token) {
+  const res = await fetch(`${API_BASE}/orders/next-po`, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!res.ok) throw new Error("Gagal mendapatkan NO_PO berikutnya");
+  return res.json();
+}
+
+// Create new order
+export async function createOrder(token, payload) {
+  const res = await fetch(`${API_BASE}/orders`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || "Gagal menambahkan order");
+  }
+  return res.json();
+}
+
+// ❌ NO UPDATE - Order tidak bisa diubah setelah dibuat
+
+// Delete order (soft delete)
+export async function deleteOrder(token, id) {
+  const res = await fetch(`${API_BASE}/orders/${id}`, {
+    method: "DELETE",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!res.ok) throw new Error("Gagal menghapus order");
+  return res.json();
+}

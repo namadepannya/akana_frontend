@@ -15,6 +15,8 @@ import FlutePage from "./pages/FlutePage";
 import AddFlutePage from "./pages/AddFlutePage";
 import EditFlutePage from "./pages/EditFlutePage";
 import UsersPage from "./pages/UserPage";
+import OrderPage from "./pages/OrderPage";
+import AddOrderPage from "./pages/AddOrderPage";
 
 function AppLayout() {
   const location = useLocation();
@@ -35,6 +37,9 @@ function AppLayout() {
           <Route path="/mastercards" element={<MastercardPage />} />
           <Route path="/mastercards/add" element={<AddMastercardPage />} />
           <Route path="/mastercards/clone/:nomc" element={<CloneMastercardPage />} /> {/* ✅ Route clone */}
+          {/* Order Routes */}
+          <Route path="/orders" element={<OrderPage />} />
+          <Route path="/orders/add" element={<AddOrderPage />} />
           {/* Other Routes */}
           <Route path="/typebox" element={<TypeBoxPage />} />
           <Route path="/paperspec" element={<PaperSpecPage />} />
