@@ -83,6 +83,21 @@ const OptionalItemForm = ({
                   />
                 </div>
 
+                {/* ✅ TAMBAHAN: Input Jumlah Lubang (hanya untuk Partisi) */}
+                {(title === "Partisi Panjang" || title === "Partisi Lebar") && (
+                  <div>
+                    <label className="block font-medium text-sm">Jumlah Lubang</label>
+                    <input
+                      type="number"
+                      value={item.jumlah_lubang || ''}
+                      onChange={(e) => onUpdate(index, 'jumlah_lubang', e.target.value)}
+                      className="border p-2 rounded w-full"
+                      placeholder="Jumlah lubang"
+                      min="0"
+                    />
+                  </div>
+                )}
+
                 <div>
                   <label className="block font-medium text-sm">Flute</label>
                   <select
@@ -256,6 +271,7 @@ export default function CloneMastercardPage() {
           const mapOptionalData = (items) => items.map(item => ({
             ukuran: item.ukuran || '',
             qty: item.qty || '',
+            jumlah_lubang: item.jumlah_lubang || '',
             flutes_id: item.flutes_id || item.flute?.id || '',
             inner_paper_id: item.inner_paper_id || item.innerPaper?.id || '',
             medium_paper_id: item.medium_paper_id || item.mediumPaper?.id || '',
@@ -319,8 +335,13 @@ export default function CloneMastercardPage() {
 
   const addPartisiPanjang = () => {
     setPartisiPanjang(prev => [...prev, { 
-      ukuran: '', qty: '', flutes_id: '', 
-      inner_paper_id: '', medium_paper_id: '', outer_paper_id: '' 
+      ukuran: '', 
+      qty: '', 
+      jumlah_lubang: '',
+      flutes_id: '', 
+      inner_paper_id: '',
+      medium_paper_id: '', 
+      outer_paper_id: '' 
     }]);
   };
 
@@ -336,8 +357,13 @@ export default function CloneMastercardPage() {
 
   const addPartisiLebar = () => {
     setPartisiLebar(prev => [...prev, { 
-      ukuran: '', qty: '', flutes_id: '', 
-      inner_paper_id: '', medium_paper_id: '', outer_paper_id: '' 
+      ukuran: '', 
+      qty: '',
+      jumlah_lubang: '',
+      flutes_id: '', 
+      inner_paper_id: '', 
+      medium_paper_id: '', 
+      outer_paper_id: '' 
     }]);
   };
 
@@ -400,22 +426,24 @@ export default function CloneMastercardPage() {
           medium_paper_id: item.medium_paper_id ? parseInt(item.medium_paper_id) : null,
           outer_paper_id: item.outer_paper_id ? parseInt(item.outer_paper_id) : null
         })),
-        partisiPanjang: partisiPanjang.filter(item => item.ukuran || item.qty).map(item => ({
-          ukuran: parseInt(item.ukuran) || 0,
-          qty: parseInt(item.qty) || 0,
-          flutes_id: item.flutes_id ? parseInt(item.flutes_id) : null,
-          inner_paper_id: item.inner_paper_id ? parseInt(item.inner_paper_id) : null,
-          medium_paper_id: item.medium_paper_id ? parseInt(item.medium_paper_id) : null,
-          outer_paper_id: item.outer_paper_id ? parseInt(item.outer_paper_id) : null
-        })),
-        partisiLebar: partisiLebar.filter(item => item.ukuran || item.qty).map(item => ({
-          ukuran: parseInt(item.ukuran) || 0,
-          qty: parseInt(item.qty) || 0,
-          flutes_id: item.flutes_id ? parseInt(item.flutes_id) : null,
-          inner_paper_id: item.inner_paper_id ? parseInt(item.inner_paper_id) : null,
-          medium_paper_id: item.medium_paper_id ? parseInt(item.medium_paper_id) : null,
-          outer_paper_id: item.outer_paper_id ? parseInt(item.outer_paper_id) : null
-        }))
+          partisiPanjang: partisiPanjang.filter(item => item.ukuran || item.qty).map(item => ({
+            ukuran: parseInt(item.ukuran) || 0,
+            qty: parseInt(item.qty) || 0,
+            jumlah_lubang: parseInt(item.jumlah_lubang) || 0, // ✅ TAMBAHAN
+            flutes_id: item.flutes_id ? parseInt(item.flutes_id) : null,
+            inner_paper_id: item.inner_paper_id ? parseInt(item.inner_paper_id) : null,
+            medium_paper_id: item.medium_paper_id ? parseInt(item.medium_paper_id) : null,
+            outer_paper_id: item.outer_paper_id ? parseInt(item.outer_paper_id) : null
+          })),
+          partisiLebar: partisiLebar.filter(item => item.ukuran || item.qty).map(item => ({
+            ukuran: parseInt(item.ukuran) || 0,
+            qty: parseInt(item.qty) || 0,
+            jumlah_lubang: parseInt(item.jumlah_lubang) || 0, // ✅ TAMBAHAN
+            flutes_id: item.flutes_id ? parseInt(item.flutes_id) : null,
+            inner_paper_id: item.inner_paper_id ? parseInt(item.inner_paper_id) : null,
+            medium_paper_id: item.medium_paper_id ? parseInt(item.medium_paper_id) : null,
+            outer_paper_id: item.outer_paper_id ? parseInt(item.outer_paper_id) : null
+          }))
       };
 
       console.log("Payload Clone:", JSON.stringify(clonePayload, null, 2));

@@ -282,23 +282,39 @@ export default function MastercardPage() {
   // ❌ HAPUS: Helper untuk form tambah data (tidak dipakai lagi)
 
   // ✅ FUNGSI BARU: Helper untuk render detail item dengan info lengkap
-  const renderItemDetail = (item) => {
-    if (!item) return null;
-    
-    return (
-      <div className="bg-gray-50 p-3 rounded">
-        <div className="grid grid-cols-2 gap-2 text-sm">
-          <div>
-            <span className="font-medium">Ukuran:</span> {item.ukuran || '-'} mm
+const renderItemDetail = (item, showJumlahLubang = false) => {
+  if (!item) return null;
+  
+  // ✅ PERBAIKAN: Debug log untuk melihat data yang diterima
+  if (showJumlahLubang) {
+    console.log('Item data:', item);
+  }
+
+  return (
+    <div className="bg-gray-50 p-3 rounded">
+      <div className="grid grid-cols-2 gap-2 text-sm">
+        <div>
+          <span className="font-medium">Ukuran:</span> {item.ukuran || '-'} mm
+        </div>
+        <div>
+          <span className="font-medium">Qty:</span> {item.qty || '-'}
+        </div>
+        {/* ✅ TAMBAHAN: Tampilkan Jumlah Lubang */}
+        {showJumlahLubang && (
+          <div className="col-span-2">
+            <span className="font-medium">Jumlah Lubang:</span>{' '}
+            <span className={item.jumlah_lubang ? 'text-green-600 font-semibold' : 'text-gray-400'}>
+              {item.jumlah_lubang !== null && item.jumlah_lubang !== undefined 
+                ? item.jumlah_lubang 
+                : 'Tidak ada data'}
+            </span>
           </div>
-          <div>
-            <span className="font-medium">Qty:</span> {item.qty || '-'}
+        )}
+        {item.flute && (
+          <div className="col-span-2">
+            <span className="font-medium">Flute:</span> {item.flute.kode_flute || '-'}
           </div>
-          {item.flute && (
-            <div className="col-span-2">
-              <span className="font-medium">Flute:</span> {item.flute.kode_flute || '-'}
-            </div>
-          )}
+        )}
           {(item.innerPaper || item.mediumPaper || item.outerPaper) && (
             <div className="col-span-2">
               <span className="font-medium">Papers:</span>
@@ -669,7 +685,7 @@ export default function MastercardPage() {
                         <div className="space-y-2">
                           {additionalData.partisiPanjang.map((item, idx) => (
                             <div key={item.id || idx} className="relative">
-                              {renderItemDetail(item)}
+                              {renderItemDetail(item, true)}
                               {!error && (
                                 <button
                                   onClick={() => handleDeleteAdditional('partisi_panjang', item.id)}
@@ -698,7 +714,7 @@ export default function MastercardPage() {
                         <div className="space-y-2">
                           {additionalData.partisiLebar.map((item, idx) => (
                             <div key={item.id || idx} className="relative">
-                              {renderItemDetail(item)}
+                              {renderItemDetail(item, true)}
                               {!error && (
                                 <button
                                   onClick={() => handleDeleteAdditional('partisi_lebar', item.id)}

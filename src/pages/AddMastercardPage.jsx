@@ -96,6 +96,21 @@ const OptionalItemForm = ({
                   />
                 </div>
 
+                {/* ✅ TAMBAHAN: Input Jumlah Lubang (hanya untuk Partisi) */}
+                {(title === "Partisi Panjang" || title === "Partisi Lebar") && (
+                  <div>
+                    <label className="block font-medium text-sm mb-1">Jumlah Lubang</label>
+                    <input
+                      type="number"
+                      value={item.jumlah_lubang || ''}
+                      onChange={(e) => onUpdate(index, 'jumlah_lubang', e.target.value)}
+                      className="border p-2 rounded w-full"
+                      placeholder="Jumlah lubang"
+                      min="0"
+                    />
+                  </div>
+                )}
+
                 <div>
                   <label className="block font-medium text-sm mb-1">Flute</label>
                   <select
@@ -424,7 +439,8 @@ export default function AddMastercardPage() {
           flutes_id: item.flutes_id ? parseInt(item.flutes_id) : null,
           inner_paper_id: item.inner_paper_id ? parseInt(item.inner_paper_id) : null,
           medium_paper_id: item.medium_paper_id ? parseInt(item.medium_paper_id) : null,
-          outer_paper_id: item.outer_paper_id ? parseInt(item.outer_paper_id) : null
+          outer_paper_id: item.outer_paper_id ? parseInt(item.outer_paper_id) : null,
+          jumlah_lubang: item.jumlah_lubang ? parseInt(item.jumlah_lubang) : 0
         }));
 
       const completeData = {
@@ -434,6 +450,13 @@ export default function AddMastercardPage() {
         partisiPanjang: prepareOptionalData(partisiPanjang),
         partisiLebar: prepareOptionalData(partisiLebar)
       };
+
+        console.log("=== DEBUG PARTISI ===");
+    console.log("Partisi Panjang State:", partisiPanjang);
+    console.log("Partisi Panjang Prepared:", completeData.partisiPanjang);
+    console.log("Partisi Lebar State:", partisiLebar);
+    console.log("Partisi Lebar Prepared:", completeData.partisiLebar);
+    console.log("===================");
 
       console.log("Data yang dikirim:", JSON.stringify(completeData, null, 2));
 
