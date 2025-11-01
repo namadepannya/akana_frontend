@@ -4,7 +4,9 @@ import Sidebar from "./component/sidebar";
 import Dashboard from "./pages/Dashboard";
 import MastercardPage from "./pages/MastercardPage";
 import AddMastercardPage from "./pages/AddMastercardPage";
-import CloneMastercardPage from "./pages/CloneMastercardPage"; // ✅ Import baru
+import CloneMastercardPage from "./pages/CloneMastercardPage";
+ // ✅ Import Print Page
+import PrintMCBoxPage from "./pages/PrintMCBoxPage"; // ✅ Import Print MC Box Page
 import TypeBoxPage from "./pages/TypeBoxPage";
 import Login from "./pages/login";
 import PaperSpecPage from "./pages/PaperSpecPage";
@@ -33,14 +35,19 @@ function AppLayout() {
         <Routes>
           <Route path="/" element={<Login />} />
           <Route path="/dashboard" element={<Dashboard />} />
+          
           {/* Mastercard Routes */}
           <Route path="/mastercards" element={<MastercardPage />} />
           <Route path="/mastercards/add" element={<AddMastercardPage />} />
-          <Route path="/mastercards/clone/:nomc" element={<CloneMastercardPage />} /> {/* ✅ Route clone */}
-          {/* Order Routes */}
+          <Route path="/mastercards/clone/:nomc" element={<CloneMastercardPage />} />
+          
+          {/* ✅ Print Routes */}
+          <Route path="/print" element={<PrintMCBoxPage />} />
+          
+          
+          {/* Other Routes */}
           <Route path="/orders" element={<OrderPage />} />
           <Route path="/orders/add" element={<AddOrderPage />} />
-          {/* Other Routes */}
           <Route path="/typebox" element={<TypeBoxPage />} />
           <Route path="/paperspec" element={<PaperSpecPage />} />
           <Route path="/customers" element={<CustomerListPage />} />

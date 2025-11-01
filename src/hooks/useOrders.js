@@ -1,65 +1,66 @@
 // src/hooks/useOrders.js
-import { useState, useCallback } from "react"; 
-import {
-  getOrders,
-  createOrder,
-  deleteOrder,
-} from "../services/orderServices";
+import { useState, useCallback } from "react";
+import { getOrders, deleteOrder } from "../services/orderServices";
 
 export function useOrders(token, initialPage = 1, initialLimit = 10) {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-
   const [page, setPage] = useState(initialPage);
   const [limit] = useState(initialLimit);
   const [search, setSearch] = useState("");
-
   const [pagination, setPagination] = useState({
     currentPage: 1,
     totalPages: 1,
     totalItems: 0,
   });
 
-  const fetchOrders = useCallback(async ({ page, limit, search }) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getOrders(token, { page, limit, search });
-      setOrders(data.items || []);
-      setPagination({
-        currentPage: data.currentPage || 1,
-        totalPages: data.totalPages || 1,
-        totalItems: data.totalItems || 0,
-      });
-    } catch (err) {
-      setError(err.message || "Gagal memuat data orders");
-    } finally {
-      setLoading(false);
-    }
-  }, [token]);
+  const fetchOrders = useCallback(
+    async (params = {}) => {
+      const currentPage = params.page || page;
+      const currentLimit = params.limit || limit;
+      const currentSearch = params.search !== undefined ? params.search : search;
 
-  const addOrder = useCallback(async (payload, cb) => {
-    try {
-      await createOrder(token, payload);
-      if (cb) cb();
-    } catch (err) {
-      setError(err.message || "Gagal menambahkan order");
-      throw err;
-    }
-  }, [token]);
+      try {
+        setLoading(true);
+        setError(null);
+        
+        const response = await getOrders(token, {
+          page: currentPage,
+          limit: currentLimit,
+          search: currentSearch,
+        });
 
-  // ❌ NO UPDATE - Order tidak bisa diubah
+        setOrders(response.items || []);
+        setPagination({
+          currentPage: response.currentPage || 1,
+          totalPages: response.totalPages || 1,
+          totalItems: response.totalItems || 0,
+        });
+      } catch (err) {
+        console.error("Error fetching orders:", err);
+        setError(err.message);
+        setOrders([]);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [token, page, limit, search]
+  );
 
-  const removeOrder = useCallback(async (id, cb) => {
-    try {
-      await deleteOrder(token, id);
-      if (cb) cb();
-    } catch (err) {
-      setError(err.message || "Gagal menghapus order");
-      throw err;
-    }
-  }, [token]);
+  const removeOrder = useCallback(
+    async (id) => {
+      try {
+        await deleteOrder(token, id);
+        // Refresh data setelah delete
+        await fetchOrders({ page, limit, search });
+      } catch (err) {
+        console.error("Error deleting order:", err);
+        throw err;
+      }
+    },
+    [token, fetchOrders, page, limit, search]
+  );
 
   return {
     orders,
@@ -72,7 +73,6 @@ export function useOrders(token, initialPage = 1, initialLimit = 10) {
     setPage,
     setSearch,
     fetchOrders,
-    addOrder,
     removeOrder,
   };
 }
