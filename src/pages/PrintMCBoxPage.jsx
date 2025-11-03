@@ -14,11 +14,24 @@ export default function PrintMCBoxPage() {
     fetchAllOrders();
   }, []);
 
+  // Set initial index based on defaultPrintNoPo from localStorage
+  useEffect(() => {
+    if (orders.length > 0) {
+      const defaultNoPo = localStorage.getItem('defaultPrintNoPo');
+      if (defaultNoPo) {
+        const index = orders.findIndex(order => order.no_po === defaultNoPo);
+        if (index !== -1) {
+          setCurrentIndex(index);
+        }
+      }
+    }
+  }, [orders]);
+
   const fetchAllOrders = async () => {
     try {
       setLoading(true);
-      // Fetch all orders (dengan limit besar untuk mendapatkan semua data)
       const response = await getOrders(token, { page: 1, limit: 1000, search: "" });
+      console.log("📦 Orders data:", response.items);
       setOrders(response.items || []);
       setError(null);
     } catch (err) {
@@ -43,6 +56,61 @@ export default function PrintMCBoxPage() {
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleOrderSelect = (event) => {
+    const selectedNoPo = event.target.value;
+    const index = orders.findIndex(order => order.no_po === selectedNoPo);
+    if (index !== -1) {
+      setCurrentIndex(index);
+    }
+  };
+
+  // ✅ Helper function untuk format paper spec
+  const formatPaperSpec = (innerPaper, mediumPaper, outerPaper) => {
+    const parts = [];
+    if (innerPaper) parts.push(`I:${innerPaper.code || innerPaper.name || '-'}`);
+    if (mediumPaper) parts.push(`M:${mediumPaper.code || mediumPaper.name || '-'}`);
+    if (outerPaper) parts.push(`O:${outerPaper.code || outerPaper.name || '-'}`);
+    return parts.length > 0 ? parts.join(' | ') : '-';
+  };
+
+  // ✅ NEW: Helper function untuk detail paper spec dengan relasi lengkap
+  const formatPaperSpecDetail = (innerPaper, mediumPaper, outerPaper) => {
+    return {
+      inner: innerPaper ? `${innerPaper.code || innerPaper.name || '-'}` : '-',
+      medium: mediumPaper ? `${mediumPaper.code || mediumPaper.name || '-'}` : '-',
+      outer: outerPaper ? `${outerPaper.code || outerPaper.name || '-'}` : '-',
+      hasData: innerPaper || mediumPaper || outerPaper
+    };
+  };
+
+  // ✅ NEW: Helper function untuk determine checklist state dari mastercard data
+  const getChecklistState = (mc) => {
+    const checklist = {
+      stitching: false,
+      lem: false,
+      lepas: false,
+      taliRafia: false,
+      strappingBand: false,
+      lepasTir: false
+    };
+
+    if (!mc) return checklist;
+
+    // Parse dari joint_type
+    const jointType = (mc.joint_type || '').toLowerCase();
+    if (jointType.includes('stitch')) checklist.stitching = true;
+    if (jointType.includes('lem') || jointType.includes('glue')) checklist.lem = true;
+    if (jointType.includes('lepas')) checklist.lepas = true;
+
+    // Parse dari type_packing
+    const typePacking = (mc.type_packing || '').toLowerCase();
+    if (typePacking.includes('rafia') || typePacking.includes('tali')) checklist.taliRafia = true;
+    if (typePacking.includes('strapping') || typePacking.includes('band')) checklist.strappingBand = true;
+    if (typePacking.includes('lepas') || typePacking.includes('tir')) checklist.lepasTir = true;
+
+    return checklist;
   };
 
   if (loading) {
@@ -78,39 +146,90 @@ export default function PrintMCBoxPage() {
 
   const currentOrder = orders[currentIndex];
   const mc = currentOrder?.mastercard;
+  const checklistState = getChecklistState(mc);
 
   return (
     <div className="print-container">
-      {/* Navigation Controls - Hidden saat print */}
+      {/* Dropdown Navigation - Top Left */}
       <div className="no-print bg-white shadow-md p-4 mb-4 sticky top-0 z-10">
-        <div className="flex items-center justify-between max-w-7xl mx-auto">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={handlePrevious}
-              disabled={currentIndex === 0}
-              className="px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              ← Previous
-            </button>
-            <span className="text-lg font-semibold">
-              Order {currentIndex + 1} of {orders.length}
-            </span>
-            <button
-              onClick={handleNext}
-              disabled={currentIndex === orders.length - 1}
-              className="px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Next →
-            </button>
-          </div>
-          <button
-            onClick={handlePrint}
-            className="px-6 py-2 bg-orange-500 text-white rounded hover:bg-orange-600"
+        <div className="flex items-center gap-2 max-w-7xl mx-auto">
+          <label htmlFor="order-select" className="text-sm font-medium text-gray-700">
+            Pilih Order:
+          </label>
+          <select
+            id="order-select"
+            value={currentOrder?.no_po || ''}
+            onChange={handleOrderSelect}
+            className="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
           >
-            🖨️ Print
-          </button>
+            {orders.map((order) => (
+              <option key={order.id} value={order.no_po}>
+                {order.no_po} - {order.mastercard?.customer?.name || 'N/A'} - {order.mastercard?.nama_barang || 'N/A'}
+              </option>
+            ))}
+          </select>
+          <span className="ml-4 text-sm text-gray-600">
+            Order {currentIndex + 1} of {orders.length}
+          </span>
         </div>
       </div>
+
+      {/* Floating Action Buttons - Right Center */}
+      <div className="no-print fixed right-6 top-1/2 transform -translate-y-1/2 z-20 flex flex-col gap-3">
+        {/* Print Button */}
+        <button
+          onClick={handlePrint}
+          className="w-24 h-24 bg-gray-400 text-white rounded-2xl hover:bg-gray-500 shadow-lg flex items-center justify-center text-xl font-semibold transition-all"
+          title="Print"
+        >
+          Print
+        </button>
+        
+        {/* Previous Button */}
+        <button
+          onClick={handlePrevious}
+          disabled={currentIndex === 0}
+          className="w-24 h-24 bg-gray-400 text-white rounded-2xl hover:bg-gray-500 disabled:opacity-30 disabled:cursor-not-allowed shadow-lg flex items-center justify-center transition-all"
+          title="Previous Order"
+        >
+          <svg 
+            className="w-12 h-12" 
+            fill="none" 
+            stroke="currentColor" 
+            viewBox="0 0 24 24"
+          >
+            <path 
+              strokeLinecap="round" 
+              strokeLinejoin="round" 
+              strokeWidth={3} 
+              d="M5 15l7-7 7 7" 
+            />
+          </svg>
+        </button>
+        
+        {/* Next Button */}
+        <button
+          onClick={handleNext}
+          disabled={currentIndex === orders.length - 1}
+          className="w-24 h-24 bg-gray-400 text-white rounded-2xl hover:bg-gray-500 disabled:opacity-30 disabled:cursor-not-allowed shadow-lg flex items-center justify-center transition-all"
+          title="Next Order"
+        >
+          <svg 
+            className="w-12 h-12" 
+            fill="none" 
+            stroke="currentColor" 
+            viewBox="0 0 24 24"
+          >
+            <path 
+              strokeLinecap="round" 
+              strokeLinejoin="round" 
+              strokeWidth={3} 
+              d="M19 9l-7 7-7-7" 
+            />
+          </svg>
+        </button>
+      </div>
+
 
       {/* Print Template */}
       <div className="print-page">
@@ -187,60 +306,155 @@ export default function PrintMCBoxPage() {
               </div>
             </div>
 
-            {/* Layer Details */}
-            <div className="layer-section">
-              <div className="layer-header">
-                <span className="layer-title">LAYER</span>
-                <span className="layer-col">UKURAN</span>
-                <span className="layer-col">FLUTE</span>
-                <span className="layer-col">PAPER SPEC</span>
-                <span className="layer-col">QTY PER BOX</span>
-              </div>
+            {/* ✅ IMPROVED: Layer/Pad/Partisi Section dengan Table Layout */}
+            <div className="optional-data-section">
+              <h3 className="optional-data-title">KOMPONEN TAMBAHAN</h3>
               
-              {/* PAD */}
-              <div className="layer-row">
-                <span className="layer-label">PAD</span>
-                <span className="layer-col">UKURAN</span>
-                <input className="layer-input" type="text" value="-" readOnly />
-                <span className="layer-col">FLUTE</span>
-                <input className="layer-input" type="text" value="-" readOnly />
-                <span className="layer-col">PAPER SPEC</span>
-                <input className="layer-input" type="text" value="-" readOnly />
-                <span className="layer-col">QTY PER BOX</span>
-                <input className="layer-input" type="text" value="-" readOnly />
-              </div>
+              {/* LAYERS */}
+              {mc?.layers && mc.layers.length > 0 && (
+                <div className="component-table">
+                  <div className="component-table-header">
+                    <div className="col-component">LAYER</div>
+                    <div className="col-ukuran">UKURAN</div>
+                    <div className="col-flute">FLUTE</div>
+                    <div className="col-qty">QTY</div>
+                  </div>
+                  {mc.layers.map((layer, index) => {
+                    const paperSpec = formatPaperSpecDetail(layer.innerPaper, layer.mediumPaper, layer.outerPaper);
+                    return (
+                      <div key={`layer-${index}`} className="component-table-row-wrapper">
+                        <div className="component-table-row">
+                          <div className="col-component">Layer {index + 1}</div>
+                          <div className="col-ukuran">{layer.ukuran || "-"}</div>
+                          <div className="col-flute">{layer.flute?.kode_flute || "-"}</div>
+                          <div className="col-qty">{layer.qty || "-"}</div>
+                        </div>
+                        {paperSpec.hasData && (
+                          <div className="component-table-row-detail">
+                            <div className="paper-spec-label">Paper Spec</div>
+                            <div className="paper-spec-content">
+                              Inner: {paperSpec.inner} | Medium: {paperSpec.medium} | Outer: {paperSpec.outer}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* PADS */}
+              {mc?.pads && mc.pads.length > 0 && (
+                <div className="component-table">
+                  <div className="component-table-header">
+                    <div className="col-component">PAD</div>
+                    <div className="col-ukuran">UKURAN</div>
+                    <div className="col-flute">FLUTE</div>
+                    <div className="col-qty">QTY</div>
+                  </div>
+                  {mc.pads.map((pad, index) => {
+                    const paperSpec = formatPaperSpecDetail(pad.innerPaper, pad.mediumPaper, pad.outerPaper);
+                    return (
+                      <div key={`pad-${index}`} className="component-table-row-wrapper">
+                        <div className="component-table-row">
+                          <div className="col-component">Pad {index + 1}</div>
+                          <div className="col-ukuran">{pad.ukuran || "-"}</div>
+                          <div className="col-flute">{pad.flute?.kode_flute || "-"}</div>
+                          <div className="col-qty">{pad.qty || "-"}</div>
+                        </div>
+                        {paperSpec.hasData && (
+                          <div className="component-table-row-detail">
+                            <div className="paper-spec-label">Paper Spec</div>
+                            <div className="paper-spec-content">
+                              Inner: {paperSpec.inner} | Medium: {paperSpec.medium} | Outer: {paperSpec.outer}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
 
               {/* PARTISI PANJANG */}
-              <div className="layer-row">
-                <span className="layer-label">PARTISI</span>
-                <span className="layer-sublabel">PANJANG</span>
-                <span className="layer-col">UKURAN</span>
-                <input className="layer-input" type="text" value="-" readOnly />
-                <span className="layer-col">FLUTE</span>
-                <input className="layer-input" type="text" value="-" readOnly />
-                <span className="layer-col">PAPER SPEC</span>
-                <input className="layer-input" type="text" value="-" readOnly />
-                <span className="layer-col">JML LUBANG</span>
-                <input className="layer-input" type="text" value="-" readOnly />
-                <span className="layer-col">QTY PER BOX</span>
-                <input className="layer-input" type="text" value="-" readOnly />
-              </div>
+              {mc?.partisiPanjang && mc.partisiPanjang.length > 0 && (
+                <div className="component-table">
+                  <div className="component-table-header">
+                    <div className="col-component">PARTISI PANJANG</div>
+                    <div className="col-ukuran">UKURAN</div>
+                    <div className="col-flute">FLUTE</div>
+                    <div className="col-lubang">LUBANG</div>
+                    <div className="col-qty">QTY</div>
+                  </div>
+                  {mc.partisiPanjang.map((partisi, index) => {
+                    const paperSpec = formatPaperSpecDetail(partisi.innerPaper, partisi.mediumPaper, partisi.outerPaper);
+                    return (
+                      <div key={`pp-${index}`} className="component-table-row-wrapper">
+                        <div className="component-table-row">
+                          <div className="col-component">PP {index + 1}</div>
+                          <div className="col-ukuran">{partisi.ukuran || "-"}</div>
+                          <div className="col-flute">{partisi.flute?.kode_flute || "-"}</div>
+                          <div className="col-lubang">{partisi.jumlah_lubang || "-"}</div>
+                          <div className="col-qty">{partisi.qty || "-"}</div>
+                        </div>
+                        {paperSpec.hasData && (
+                          <div className="component-table-row-detail">
+                            <div className="paper-spec-label">Paper Spec</div>
+                            <div className="paper-spec-content">
+                              Inner: {paperSpec.inner} | Medium: {paperSpec.medium} | Outer: {paperSpec.outer}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
 
               {/* PARTISI LEBAR */}
-              <div className="layer-row">
-                <span className="layer-label">PARTISI</span>
-                <span className="layer-sublabel">LEBAR</span>
-                <span className="layer-col">UKURAN</span>
-                <input className="layer-input" type="text" value="-" readOnly />
-                <span className="layer-col">FLUTE</span>
-                <input className="layer-input" type="text" value="-" readOnly />
-                <span className="layer-col">PAPER SPEC</span>
-                <input className="layer-input" type="text" value="-" readOnly />
-                <span className="layer-col">JML LUBANG</span>
-                <input className="layer-input" type="text" value="-" readOnly />
-                <span className="layer-col">QTY PER BOX</span>
-                <input className="layer-input" type="text" value="-" readOnly />
-              </div>
+              {mc?.partisiLebar && mc.partisiLebar.length > 0 && (
+                <div className="component-table">
+                  <div className="component-table-header">
+                    <div className="col-component">PARTISI LEBAR</div>
+                    <div className="col-ukuran">UKURAN</div>
+                    <div className="col-flute">FLUTE</div>
+                    <div className="col-lubang">LUBANG</div>
+                    <div className="col-qty">QTY</div>
+                  </div>
+                  {mc.partisiLebar.map((partisi, index) => {
+                    const paperSpec = formatPaperSpecDetail(partisi.innerPaper, partisi.mediumPaper, partisi.outerPaper);
+                    return (
+                      <div key={`pl-${index}`} className="component-table-row-wrapper">
+                        <div className="component-table-row">
+                          <div className="col-component">PL {index + 1}</div>
+                          <div className="col-ukuran">{partisi.ukuran || "-"}</div>
+                          <div className="col-flute">{partisi.flute?.kode_flute || "-"}</div>
+                          <div className="col-lubang">{partisi.jumlah_lubang || "-"}</div>
+                          <div className="col-qty">{partisi.qty || "-"}</div>
+                        </div>
+                        {paperSpec.hasData && (
+                          <div className="component-table-row-detail">
+                            <div className="paper-spec-label">Paper Spec</div>
+                            <div className="paper-spec-content">
+                              Inner: {paperSpec.inner} | Medium: {paperSpec.medium} | Outer: {paperSpec.outer}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Message jika tidak ada komponen tambahan */}
+              {(!mc?.layers || mc.layers.length === 0) && 
+               (!mc?.pads || mc.pads.length === 0) && 
+               (!mc?.partisiPanjang || mc.partisiPanjang.length === 0) && 
+               (!mc?.partisiLebar || mc.partisiLebar.length === 0) && (
+                <div className="no-components-message">
+                  <p>Tidak ada komponen tambahan (Layer/Pad/Partisi)</p>
+                </div>
+              )}
             </div>
           </div>
 
@@ -289,32 +503,74 @@ export default function PrintMCBoxPage() {
               <span className="value">{mc?.pcs_per_ikat || 20} PCS</span>
             </div>
 
-            {/* Checklist Options */}
+            {/* ✅ IMPROVED: Checklist Options - Auto-populated dari data mastercard */}
             <div className="checklist-section">
+              <h4 className="checklist-title">METODE PENYAMBUNGAN & PACKING</h4>
+              
               <div className="checklist-item">
-                <input type="checkbox" id="stitching" />
+                <input 
+                  type="checkbox" 
+                  id="stitching" 
+                  checked={checklistState.stitching}
+                  readOnly
+                />
                 <label htmlFor="stitching">STITCHING</label>
               </div>
+              
               <div className="checklist-item">
-                <input type="checkbox" id="lem" defaultChecked />
+                <input 
+                  type="checkbox" 
+                  id="lem" 
+                  checked={checklistState.lem}
+                  readOnly
+                />
                 <label htmlFor="lem">LEM</label>
               </div>
+              
               <div className="checklist-item">
-                <input type="checkbox" id="lepas" />
+                <input 
+                  type="checkbox" 
+                  id="lepas" 
+                  checked={checklistState.lepas}
+                  readOnly
+                />
                 <label htmlFor="lepas">LEPAS</label>
               </div>
+              
+              <div className="checklist-divider"></div>
+              
               <div className="checklist-item">
-                <input type="checkbox" id="tali-rafia" defaultChecked />
+                <input 
+                  type="checkbox" 
+                  id="tali-rafia" 
+                  checked={checklistState.taliRafia}
+                  readOnly
+                />
                 <label htmlFor="tali-rafia">TALI RAFIA</label>
               </div>
+              
               <div className="checklist-item">
-                <input type="checkbox" id="starping" />
-                <label htmlFor="starping">STARPING BAND</label>
+                <input 
+                  type="checkbox" 
+                  id="strapping" 
+                  checked={checklistState.strappingBand}
+                  readOnly
+                />
+                <label htmlFor="strapping">STRAPPING BAND</label>
               </div>
+              
               <div className="checklist-item">
-                <input type="checkbox" id="lepas-tir" />
+                <input 
+                  type="checkbox" 
+                  id="lepas-tir" 
+                  checked={checklistState.lepasTir}
+                  readOnly
+                />
                 <label htmlFor="lepas-tir">LEPAS / TIR</label>
               </div>
+
+              {/* Info source data */}
+
             </div>
           </div>
         </div>

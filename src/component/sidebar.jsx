@@ -74,7 +74,7 @@ const Sidebar = () => {
   }, [API_BASE]);
 
   return (
-    <div className="h-screen w-60 bg-[#F7F2EB] text-[#6B4F36] flex flex-col justify-between shadow-lg">
+    <div className="no-print h-screen w-60 bg-[#F7F2EB] text-[#6B4F36] flex flex-col justify-between shadow-lg">
       {/* Logo / Title */}
       <div className="p-4 text-xl font-bold text-center border-b border-gray-300">
         Akana

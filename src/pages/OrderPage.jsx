@@ -88,6 +88,14 @@ export default function OrderPage() {
     return parseFloat(harga) * parseInt(qty);
   };
 
+  // Handler untuk set default print data dan navigate ke halaman print
+  const handleSetPrintDefault = (order) => {
+    // Simpan NO_PO ke localStorage untuk digunakan sebagai default di halaman print
+    localStorage.setItem('defaultPrintNoPo', order.no_po);
+    // Navigate ke halaman print
+    navigate('/print');
+  };
+
   // Render modal konfirmasi delete
   const renderDeleteModal = () => (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -295,6 +303,13 @@ export default function OrderPage() {
                             title="Detail"
                           >
                             👁️
+                          </button>
+                          <button
+                            onClick={() => handleSetPrintDefault(order)}
+                            className="p-1 text-blue-600 hover:text-blue-800 transition-colors"
+                            title="Cetak - Buka halaman print untuk order ini"
+                          >
+                            🖨️
                           </button>
                           {/* ❌ NO EDIT BUTTON - Order tidak bisa diubah */}
                           <button
