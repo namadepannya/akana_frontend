@@ -197,9 +197,9 @@ export default function AddMastercardPage() {
         setLoading(true);
         
         const [customersRes, typeBoxesRes, flutesRes, papersRes] = await Promise.all([
-          getCustomers(token),
-          getTypeBoxes(token),
-          getFlutes(token),
+          getCustomers(token, { page: 1, limit: 9999 }),
+          getTypeBoxes(token, { page: 1, limit: 9999 }),
+          getFlutes(token, { page: 1, limit: 9999 }),
           getPaperSpecs(token)
         ]);
 
