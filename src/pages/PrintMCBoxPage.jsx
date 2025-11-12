@@ -3,6 +3,192 @@ import { useState, useEffect } from "react";
 import { getOrders } from "../services/orderServices";
 import "./PrintMCBox.css"; // Import CSS untuk styling print
 
+// -----------------------------------------------------------------
+// Helper 1: Celah Lipat
+// -----------------------------------------------------------------
+const FoldGap = ({ heightClass }) => {
+  return (
+    <div className={`${heightClass} w-3 relative`}>
+      {/* Garis lipat putus-putus di tengah celah */}
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 h-full w-px border-l border-dashed border-gray-600" />
+    </div>
+  );
+};
+
+// -----------------------------------------------------------------
+// Helper 2: Garis Dimensi
+// -----------------------------------------------------------------
+const DimensionLine = ({ text, direction, className }) => {
+  const isVertical = direction === "vertical";
+  
+  const textClass = isVertical 
+    ? "absolute -left-1 -translate-x-full pr-2 top-1/2 -translate-y-1/2" 
+    : "absolute -top-3 -translate-y-full left-1/2 -translate-x-1/2 pb-2";
+  
+  const label = text === "Tinggi (T)" || text.includes("Tinggi") ? (
+    <span style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>{text}</span>
+  ) : (
+    <span>{text}</span>
+  );
+
+  return (
+    <div className={`absolute ${className} flex items-center justify-center`}>
+      {/* Garis Utama */}
+      <div className={isVertical ? "w-px h-full bg-black" : "h-px w-full bg-black"} />
+      {/* Topi Awal (T-line) */}
+      <div className={`absolute ${isVertical ? "top-0 h-px w-3" : "left-0 w-px h-3"} bg-black`} />
+      {/* Topi Akhir (T-line) */}
+      <div className={`absolute ${isVertical ? "bottom-0 h-px w-3" : "right-0 w-px h-3"} bg-black`} />
+      {/* Teks Label */}
+      <span className={`${textClass} text-sm text-black font-medium`}>
+        {label}
+      </span>
+    </div>
+  );
+};
+
+// -----------------------------------------------------------------
+// Komponen Box Diagram V3
+// -----------------------------------------------------------------
+const BoxDiagramV3 = ({ panjang = 0, lebar = 0, tinggi = 0 }) => {
+  // Variabel Ukuran
+  const wP = "w-48"; // Lebar Panel Panjang (P)
+  const wL = "w-32"; // Lebar Panel Lebar (L)
+  const hT = "h-64"; // Tinggi Panel (T)
+  const hFlap = "h-24"; // Tinggi Flap
+  const wJoint = "w-12"; // Lebar panel sambungan (Joint)
+
+  return (
+    <div className="p-20 bg-white flex justify-center text-black">
+      <div className="relative">
+        {/* === SKETSA DIE-CUT === */}
+        <div className="inline-flex flex-col">
+          {/* BAGIAN 1: FLAP ATAS */}
+          <div className="flex">
+            <div className={`${wJoint}`} />
+            <FoldGap heightClass={hFlap} />
+            <div className={`${wP} ${hFlap} border-t border-l border-r border-black flex items-center justify-center`}>
+              <span className="text-xs text-gray-400">{panjang}</span>
+            </div>
+            <FoldGap heightClass={hFlap} />
+            <div className={`${wL} ${hFlap} border-t border-l border-r border-black flex items-center justify-center`}>
+              <span className="text-xs text-gray-400">{lebar}</span>
+            </div>
+            <FoldGap heightClass={hFlap} />
+            <div className={`${wP} ${hFlap} border-t border-l border-r border-black flex items-center justify-center`}>
+              <span className="text-xs text-gray-400">{panjang}</span>
+            </div>
+            <FoldGap heightClass={hFlap} />
+            <div className={`${wL} ${hFlap} border-t border-l border-r border-black flex items-center justify-center`}>
+              <span className="text-xs text-gray-400">{lebar}</span>
+            </div>
+          </div>
+
+          {/* BAGIAN 2: PANEL UTAMA (BODY) */}
+          <div className="flex">
+            {/* Panel Joint */}
+            <div className={`${wJoint} ${hT} border-l border-t border-b border-black relative flex items-center justify-center`}>
+              <span className="text-gray-500 font-bold text-sm" style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>
+                Joint
+              </span>
+            </div>
+            <FoldGap heightClass={hT} />
+            {/* Panel P1 */}
+            <div className={`${wP} ${hT} border-t border-b border-black relative flex flex-col items-center justify-center`}>
+              <span className="text-4xl text-gray-500 font-bold">P</span>
+              <span className="text-lg text-gray-600 mt-2">{panjang}</span>
+            </div>
+            <FoldGap heightClass={hT} />
+            {/* Panel L1 */}
+            <div className={`${wL} ${hT} border-t border-b border-black relative flex flex-col items-center justify-center`}>
+              <span className="text-4xl text-gray-500 font-bold">L</span>
+              <span className="text-lg text-gray-600 mt-2">{lebar}</span>
+            </div>
+            <FoldGap heightClass={hT} />
+            {/* Panel P2 */}
+            <div className={`${wP} ${hT} border-t border-b border-black relative flex flex-col items-center justify-center`}>
+              <span className="text-4xl text-gray-500 font-bold">P</span>
+              <span className="text-lg text-gray-600 mt-2">{panjang}</span>
+            </div>
+            <FoldGap heightClass={hT} />
+            {/* Panel L2 */}
+            <div className={`${wL} ${hT} border-t border-b border-r border-black relative flex flex-col items-center justify-center`}>
+              <span className="text-4xl text-gray-500 font-bold">L</span>
+              <span className="text-lg text-gray-600 mt-2">{lebar}</span>
+            </div>
+          </div>
+
+          {/* BAGIAN 3: FLAP BAWAH */}
+          <div className="flex">
+            <div className={`${wJoint}`} />
+            <FoldGap heightClass={hFlap} />
+            <div className={`${wP} ${hFlap} border-b border-l border-r border-black flex items-center justify-center`}>
+              <span className="text-xs text-gray-400">{panjang}</span>
+            </div>
+            <FoldGap heightClass={hFlap} />
+            <div className={`${wL} ${hFlap} border-b border-l border-r border-black flex items-center justify-center`}>
+              <span className="text-xs text-gray-400">{lebar}</span>
+            </div>
+            <FoldGap heightClass={hFlap} />
+            <div className={`${wP} ${hFlap} border-b border-l border-r border-black flex items-center justify-center`}>
+              <span className="text-xs text-gray-400">{panjang}</span>
+            </div>
+            <FoldGap heightClass={hFlap} />
+            <div className={`${wL} ${hFlap} border-b border-l border-r border-black flex items-center justify-center`}>
+              <span className="text-xs text-gray-400">{lebar}</span>
+            </div>
+          </div>
+        </div>
+        
+        {/* === GARIS DIMENSI (ABSOLUTE) === */}
+        {/* Dimensi Vertikal */}
+        <DimensionLine 
+          text={`Tinggi (T): ${tinggi}mm`} 
+          direction="vertical" 
+          className="left-[-4rem] top-[6rem] h-64" 
+        />
+        <DimensionLine 
+          text={`Flap: ${Math.round(lebar/2)}mm`} 
+          direction="vertical" 
+          className="left-[-5rem] top-0 h-24" 
+        />
+        <DimensionLine 
+          text={`Flap: ${Math.round(lebar/2)}mm`} 
+          direction="vertical" 
+          className="left-[-5rem] top-[calc(6rem+16rem)] h-24" 
+        />
+        
+        {/* Dimensi Horizontal */}
+        <DimensionLine 
+          text="Joint" 
+          direction="horizontal" 
+          className="bottom-[-3rem] left-0 w-12" 
+        />
+        <DimensionLine 
+          text={`P: ${panjang}mm`} 
+          direction="horizontal" 
+          className="top-[-2rem] left-[calc(3rem+0.75rem)] w-48" 
+        />
+        <DimensionLine 
+          text={`L: ${lebar}mm`} 
+          direction="horizontal" 
+          className="top-[-2rem] left-[calc(3rem+0.75rem+12rem+0.75rem)] w-32" 
+        />
+        <DimensionLine 
+          text={`P: ${panjang}mm`} 
+          direction="horizontal" 
+          className="top-[-2rem] left-[calc(3rem+0.75rem+12rem+0.75rem+8rem+0.75rem)] w-48" 
+        />
+        <DimensionLine 
+          text={`L: ${lebar}mm`} 
+          direction="horizontal" 
+          className="top-[-2rem] left-[calc(3rem+0.75rem+12rem+0.75rem+8rem+0.75rem+12rem+0.75rem)] w-32" 
+        />
+      </div>
+    </div>
+  );
+};
+
 export default function PrintMCBoxPage() {
   const token = localStorage.getItem("token");
   const [orders, setOrders] = useState([]);
@@ -568,9 +754,6 @@ export default function PrintMCBoxPage() {
                 />
                 <label htmlFor="lepas-tir">LEPAS / TIR</label>
               </div>
-
-              {/* Info source data */}
-
             </div>
           </div>
         </div>
@@ -584,50 +767,11 @@ export default function PrintMCBoxPage() {
           </div>
 
           <div className="production-content">
-            {/* Diagram Box */}
-            <div className="box-diagram">
-              <div className="diagram-top">
-                <div className="diagram-label">TITIK POTONG 1</div>
-              </div>
-              <div className="diagram-main">
-                <div className="diagram-left">
-                  <span className="rotate-text">LEBAR SHEET</span>
-                </div>
-                <div className="diagram-center">
-                  <div className="diagram-grid">
-                    <div className="diagram-cell">
-                      <span className="cell-label">P1</span>
-                      <span className="cell-value">{mc?.panjang || 0}</span>
-                    </div>
-                    <div className="diagram-cell">
-                      <span className="cell-label">L1</span>
-                      <span className="cell-value">{mc?.lebar || 0}</span>
-                    </div>
-                    <div className="diagram-cell">
-                      <span className="cell-label">P2</span>
-                      <span className="cell-value">{mc?.panjang || 0}</span>
-                    </div>
-                    <div className="diagram-cell">
-                      <span className="cell-label">L2</span>
-                      <span className="cell-value">{mc?.lebar || 0}</span>
-                    </div>
-                  </div>
-                  <div className="diagram-bottom-label">TITIK POTONG 3</div>
-                </div>
-                <div className="diagram-right">
-                  <span className="rotate-text-right">PANJANG SHEET</span>
-                </div>
-              </div>
-              <div className="diagram-bottom">
-                <div className="diagram-footer">
-                  <span className="label">PANJANG SHEET</span>
-                  <span className="value">{(mc?.panjang * 2 + mc?.lebar * 2) || 0}</span>
-                </div>
-                <div className="diagram-qty">
-                  <span className="qty-label">1000 PCS</span>
-                </div>
-              </div>
-            </div>
+            <BoxDiagramV3 
+              panjang={mc?.panjang || 0} 
+              lebar={mc?.lebar || 0} 
+              tinggi={mc?.tinggi || 0}
+            />
           </div>
         </div>
 
