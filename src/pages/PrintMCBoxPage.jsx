@@ -6,11 +6,26 @@ import "./PrintMCBox.css"; // Import CSS untuk styling print
 // -----------------------------------------------------------------
 // Helper 1: Celah Lipat
 // -----------------------------------------------------------------
-const FoldGap = ({ heightClass }) => {
+const FoldGap = ({ heightClass, isBody = false, label = null }) => {
   return (
     <div className={`${heightClass} w-3 relative`}>
-      {/* Garis lipat putus-putus di tengah celah */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 h-full w-px border-l border-dashed border-gray-600" />
+      {/* Garis lipat putus-putus - hanya muncul di body */}
+      {isBody && (
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 h-full w-px border-l border-dashed border-gray-600" />
+      )}
+      {/* Label jika ada */}
+      {label && (
+        <span 
+          className="absolute top-1/2 left-1/2 text-xs text-gray-600 bg-white px-1"
+          style={{ 
+            transform: 'translate(-50%, -50%)',
+            writingMode: 'vertical-rl',
+            zIndex: 20
+          }}
+        >
+          {label}
+        </span>
+      )}
     </div>
   );
 };
@@ -25,7 +40,7 @@ const DimensionLine = ({ text, direction, className }) => {
     ? "absolute -left-1 -translate-x-full pr-2 top-1/2 -translate-y-1/2" 
     : "absolute -top-3 -translate-y-full left-1/2 -translate-x-1/2 pb-2";
   
-  const label = text === "Tinggi (T)" || text.includes("Tinggi") ? (
+  const label = (text === "Tinggi (T)" || text === "Lebar Sheet Pola" || text.includes("Tinggi") || text.includes("Lebar Sheet")) ? (
     <span style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>{text}</span>
   ) : (
     <span>{text}</span>
@@ -58,30 +73,39 @@ const BoxDiagramV3 = ({ panjang = 0, lebar = 0, tinggi = 0 }) => {
   const hFlap = "h-24"; // Tinggi Flap
   const wJoint = "w-12"; // Lebar panel sambungan (Joint)
 
+  // Hitung panjang sheet pola
+  const panjangSheetPola = (panjang * 2) + (lebar * 2);
+  const lebarSheetPola = tinggi + lebar; // T + L/2 + L/2
+
   return (
     <div className="p-20 bg-white flex justify-center text-black">
       <div className="relative">
         {/* === SKETSA DIE-CUT === */}
         <div className="inline-flex flex-col">
           {/* BAGIAN 1: FLAP ATAS */}
-          <div className="flex">
+          <div className="flex relative">
             <div className={`${wJoint}`} />
-            <FoldGap heightClass={hFlap} />
+            <FoldGap heightClass={hFlap} isBody={false} />
             <div className={`${wP} ${hFlap} border-t border-l border-r border-black flex items-center justify-center`}>
               <span className="text-xs text-gray-400">{panjang}</span>
             </div>
-            <FoldGap heightClass={hFlap} />
+            <FoldGap heightClass={hFlap} isBody={false} />
             <div className={`${wL} ${hFlap} border-t border-l border-r border-black flex items-center justify-center`}>
               <span className="text-xs text-gray-400">{lebar}</span>
             </div>
-            <FoldGap heightClass={hFlap} />
+            <FoldGap heightClass={hFlap} isBody={false} />
             <div className={`${wP} ${hFlap} border-t border-l border-r border-black flex items-center justify-center`}>
               <span className="text-xs text-gray-400">{panjang}</span>
             </div>
-            <FoldGap heightClass={hFlap} />
+            <FoldGap heightClass={hFlap} isBody={false} />
             <div className={`${wL} ${hFlap} border-t border-l border-r border-black flex items-center justify-center`}>
               <span className="text-xs text-gray-400">{lebar}</span>
             </div>
+            {/* Garis putus-putus titik potong 1 */}
+            <div className="absolute bottom-0 left-[calc(3rem+0.75rem)] right-0 h-px border-b border-dashed border-gray-600" />
+            <span className="absolute bottom-0 right-9 -translate-y-1/2 bg-white px-2 text-xs text-gray-600">
+              titik potong 1
+            </span>
           </div>
 
           {/* BAGIAN 2: PANEL UTAMA (BODY) */}
@@ -92,51 +116,56 @@ const BoxDiagramV3 = ({ panjang = 0, lebar = 0, tinggi = 0 }) => {
                 Joint
               </span>
             </div>
-            <FoldGap heightClass={hT} />
+            <FoldGap heightClass={hT} isBody={true} />
             {/* Panel P1 */}
             <div className={`${wP} ${hT} border-t border-b border-black relative flex flex-col items-center justify-center`}>
-              <span className="text-4xl text-gray-500 font-bold">P</span>
+              <span className="text-4xl text-gray-500 font-bold">P1</span>
               <span className="text-lg text-gray-600 mt-2">{panjang}</span>
             </div>
-            <FoldGap heightClass={hT} />
+            <FoldGap heightClass={hT} isBody={true} />
             {/* Panel L1 */}
             <div className={`${wL} ${hT} border-t border-b border-black relative flex flex-col items-center justify-center`}>
-              <span className="text-4xl text-gray-500 font-bold">L</span>
+              <span className="text-4xl text-gray-500 font-bold">L1</span>
               <span className="text-lg text-gray-600 mt-2">{lebar}</span>
             </div>
-            <FoldGap heightClass={hT} />
+            <FoldGap heightClass={hT} isBody={true} />
             {/* Panel P2 */}
             <div className={`${wP} ${hT} border-t border-b border-black relative flex flex-col items-center justify-center`}>
-              <span className="text-4xl text-gray-500 font-bold">P</span>
+              <span className="text-4xl text-gray-500 font-bold">P2</span>
               <span className="text-lg text-gray-600 mt-2">{panjang}</span>
             </div>
-            <FoldGap heightClass={hT} />
+            <FoldGap heightClass={hT} isBody={true} label="Titik Potong 3" />
             {/* Panel L2 */}
             <div className={`${wL} ${hT} border-t border-b border-r border-black relative flex flex-col items-center justify-center`}>
-              <span className="text-4xl text-gray-500 font-bold">L</span>
+              <span className="text-4xl text-gray-500 font-bold">L2</span>
               <span className="text-lg text-gray-600 mt-2">{lebar}</span>
             </div>
           </div>
 
           {/* BAGIAN 3: FLAP BAWAH */}
-          <div className="flex">
+          <div className="flex relative">
             <div className={`${wJoint}`} />
-            <FoldGap heightClass={hFlap} />
+            <FoldGap heightClass={hFlap} isBody={false} />
             <div className={`${wP} ${hFlap} border-b border-l border-r border-black flex items-center justify-center`}>
               <span className="text-xs text-gray-400">{panjang}</span>
             </div>
-            <FoldGap heightClass={hFlap} />
+            <FoldGap heightClass={hFlap} isBody={false} />
             <div className={`${wL} ${hFlap} border-b border-l border-r border-black flex items-center justify-center`}>
               <span className="text-xs text-gray-400">{lebar}</span>
             </div>
-            <FoldGap heightClass={hFlap} />
+            <FoldGap heightClass={hFlap} isBody={false} />
             <div className={`${wP} ${hFlap} border-b border-l border-r border-black flex items-center justify-center`}>
               <span className="text-xs text-gray-400">{panjang}</span>
             </div>
-            <FoldGap heightClass={hFlap} />
+            <FoldGap heightClass={hFlap} isBody={false} />
             <div className={`${wL} ${hFlap} border-b border-l border-r border-black flex items-center justify-center`}>
               <span className="text-xs text-gray-400">{lebar}</span>
             </div>
+            {/* Garis putus-putus titik potong 2 */}
+            <div className="absolute top-0 left-[calc(3rem+0.75rem)] right-0 h-px border-t border-dashed border-gray-600" />
+            <span className="absolute top-3 right-9 -translate-y-1/2 bg-white px-2 text-xs text-gray-600">
+              titik potong 2
+            </span>
           </div>
         </div>
         
@@ -183,6 +212,20 @@ const BoxDiagramV3 = ({ panjang = 0, lebar = 0, tinggi = 0 }) => {
           text={`L: ${lebar}mm`} 
           direction="horizontal" 
           className="top-[-2rem] left-[calc(3rem+0.75rem+12rem+0.75rem+8rem+0.75rem+12rem+0.75rem)] w-32" 
+        />
+        
+        {/* Dimensi Panjang Sheet Pola (bawah) */}
+        <DimensionLine 
+          text={`Panjang Sheet Pola: ${panjangSheetPola}mm`} 
+          direction="horizontal" 
+          className="bottom-[-5rem] left-0 w-[calc(3rem+0.75rem+12rem+0.75rem+8rem+0.75rem+12rem+0.75rem+8rem)]" 
+        />
+        
+        {/* Dimensi Lebar Sheet Pola (kanan) */}
+        <DimensionLine 
+          text={`Lebar Sheet Pola: ${lebarSheetPola}mm`} 
+          direction="vertical" 
+          className="right-[-4rem] top-0 h-[calc(6rem+16rem+6rem)]" 
         />
       </div>
     </div>
