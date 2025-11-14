@@ -156,7 +156,7 @@ const Sidebar = () => {
             }
           >
             <Layers size={16} />
-            Flute
+            Rumus regular
           </NavLink>
             <NavLink
             to="/paperspec"

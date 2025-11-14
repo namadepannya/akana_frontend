@@ -421,25 +421,13 @@ const renderItemDetail = (item, showJumlahLubang = false) => {
                   <th className="p-3 font-semibold">NoMC</th>
                   <th className="p-3 font-semibold">Customer</th>
                   <th className="p-3 font-semibold">Nama Barang</th>
-                  <th className="p-3 font-semibold">Type Box</th>
-                  <th className="p-3 font-semibold">Flute</th>
-                  <th className="p-3 font-semibold">Ukuran</th>
-                  <th className="p-3 font-semibold">Warna</th>
-                  <th className="p-3 font-semibold">Joint</th>
-                  <th className="p-3 font-semibold">Packing</th>
-                  <th className="p-3 font-semibold">Pcs/Ikat</th>
-                  <th className="p-3 font-semibold">Layer</th>
-                  <th className="p-3 font-semibold">Pad</th>
-                  <th className="p-3 font-semibold">Partisi P</th>
-                  <th className="p-3 font-semibold">Partisi L</th>
-                  <th className="p-3 font-semibold">Lock</th>
                   <th className="p-3 font-semibold">Action</th>
                 </tr>
               </thead>
               <tbody>
                 {displayData.length === 0 && !loading ? (
                   <tr>
-                    <td colSpan="17" className="p-4 text-center text-gray-500">
+                    <td colSpan="5" className="p-4 text-center text-gray-500">
                       {error ? "Tidak dapat memuat data dari server" : "Belum ada data Master Card"}
                     </td>
                   </tr>
@@ -450,20 +438,6 @@ const renderItemDetail = (item, showJumlahLubang = false) => {
                       <td className="p-3 font-medium">{mc.nomc}</td>
                       <td className="p-3">{mc.customer?.name || "-"}</td>
                       <td className="p-3">{mc.nama_barang}</td>
-                      <td className="p-3">{mc.typeBox?.code || "-"}</td>
-                      <td className="p-3">{mc.flute?.kode_flute || "-"}</td>
-                      <td className="p-3">{mc.panjang || 0} × {mc.lebar || 0} × {mc.tinggi || 0}</td>
-                      <td className="p-3" title={displayColors(mc)}>
-                        <span className="truncate block max-w-24">{displayColors(mc)}</span>
-                      </td>
-                      <td className="p-3">{mc.joint_type || "-"}</td>
-                      <td className="p-3">{mc.type_packing || "-"}</td>
-                      <td className="p-3">{mc.pcs_per_ikat || "-"}</td>
-                      <td className="p-3 text-center">{mc.layers?.length || 0}</td>
-                      <td className="p-3 text-center">{mc.pads?.length || 0}</td>
-                      <td className="p-3 text-center">{mc.partisiPanjang?.length || 0}</td>
-                      <td className="p-3 text-center">{mc.partisiLebar?.length || 0}</td>
-                      <td className="p-3 text-center">{mc.is_lock ? "🔒" : "🔓"}</td>
                       <td className="p-3">
                         <div className="flex gap-1">
                           <button

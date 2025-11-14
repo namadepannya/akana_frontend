@@ -118,12 +118,12 @@ export default function FlutePage() {
                     <th className="p-2">Kode Flute</th>
                     <th className="p-2">Type Box</th>
                     <th className="p-2">Joint</th>
-                    <th className="p-2">Plap</th>
                     <th className="p-2">P1</th>
                     <th className="p-2">L1</th>
                     <th className="p-2">P2</th>
                     <th className="p-2">L2</th>
                     <th className="p-2">Tinggi</th>
+                    <th className="p-2">Plap</th>
                     <th className="p-2">Action</th>
                   </tr>
                 </thead>
@@ -153,12 +153,12 @@ export default function FlutePage() {
                           {flute.typeBox ? flute.typeBox.code : "-"}
                         </td>
                         <td className="p-2">{flute.joint ?? "-"}</td>
-                        <td className="p-2">{flute.plap ?? "-"}</td>
                         <td className="p-2">{flute.p1 ?? "-"}</td>
                         <td className="p-2">{flute.l1 ?? "-"}</td>
                         <td className="p-2">{flute.p2 ?? "-"}</td>
                         <td className="p-2">{flute.l2 ?? "-"}</td>
                         <td className="p-2">{flute.tinggi ?? "-"}</td>
+                        <td className="p-2">{flute.plap ?? "-"}</td>
                         <td className="p-2">
                           <button
                             onClick={() => navigate(`/flutes/edit/${flute.id}`)}
