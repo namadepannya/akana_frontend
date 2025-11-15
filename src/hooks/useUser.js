@@ -30,7 +30,8 @@ export const useUsers = (navigate) => {
           response.pagination || { currentPage: 1, totalPages: 1, totalItems: 0 }
         );
       } catch (error) {
-        console.error(error);
+        console.error("Error fetching users:", error);
+        alert("Gagal mengambil data user: " + error.message);
       } finally {
         setLoading(false);
       }
@@ -40,18 +41,42 @@ export const useUsers = (navigate) => {
 
   // CRUD
   const addUser = async (newUser, callback) => {
-    await createUser(token, newUser);
-    if (callback) callback();
+    try {
+      console.log("Adding user:", newUser);
+      const result = await createUser(token, newUser);
+      console.log("User added successfully:", result);
+      if (callback) callback();
+      return result;
+    } catch (error) {
+      console.error("Error adding user:", error);
+      throw error; // Re-throw untuk ditangani di component
+    }
   };
 
   const editUser = async (id, updatedUser, callback) => {
-    await updateUser(token, id, updatedUser);
-    if (callback) callback();
+    try {
+      console.log("Editing user:", id, updatedUser);
+      const result = await updateUser(token, id, updatedUser);
+      console.log("User updated successfully:", result);
+      if (callback) callback();
+      return result;
+    } catch (error) {
+      console.error("Error editing user:", error);
+      throw error; // Re-throw untuk ditangani di component
+    }
   };
 
   const removeUser = async (id, callback) => {
-    await deleteUser(token, id);
-    if (callback) callback();
+    try {
+      console.log("Removing user:", id);
+      const result = await deleteUser(token, id);
+      console.log("User deleted successfully:", result);
+      if (callback) callback();
+      return result;
+    } catch (error) {
+      console.error("Error removing user:", error);
+      throw error; // Re-throw untuk ditangani di component
+    }
   };
 
   return {

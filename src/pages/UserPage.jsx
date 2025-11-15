@@ -21,6 +21,7 @@ export default function UserPage() {
   const [showModal, setShowModal] = useState(false);
   const [formData, setFormData] = useState({ name: "", email: "", password: "", role: "user" });
   const [isEdit, setIsEdit] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const [page, setPage] = useState(1);
   const [limit] = useState(10);
@@ -66,43 +67,91 @@ export default function UserPage() {
     if (!selected) return;
     try {
       setDeleting(true);
-      const maybePromise = removeUser(selected.id, () => fetchUsers(page, limit, search));
-      if (maybePromise && typeof maybePromise.then === "function") await maybePromise;
-        await fetchUsers(page, limit, search);
-        closeDeleteConfirm(); 
-      }catch (err) {
+      await removeUser(selected.id, () => fetchUsers(page, limit, search));
+      await fetchUsers(page, limit, search);
+      closeDeleteConfirm();
+    } catch (err) {
       console.error("Gagal menghapus user:", err);
-      alert("Gagal menghapus user. Cek console.");
+      alert("Gagal menghapus user: " + err.message);
       setDeleting(false);
     }
-};
-  
+  };
 
-  // handleDelete (kept for backward compatibility)
-  // const handleDelete = (id) => {
-  //   openDeleteConfirm({ id });
-  // };
+  // Validasi form
+  const validateForm = () => {
+    if (!formData.name || !formData.name.trim()) {
+      alert("Nama harus diisi!");
+      return false;
+    }
+    if (!formData.email || !formData.email.trim()) {
+      alert("Email harus diisi!");
+      return false;
+    }
+    // Validasi format email sederhana
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.email)) {
+      alert("Format email tidak valid!");
+      return false;
+    }
+    // Untuk user baru, password wajib diisi
+    if (!isEdit && (!formData.password || !formData.password.trim())) {
+      alert("Password harus diisi untuk user baru!");
+      return false;
+    }
+    // Jika password diisi, minimal 6 karakter
+    if (formData.password && formData.password.length < 6) {
+      alert("Password minimal 6 karakter!");
+      return false;
+    }
+    return true;
+  };
 
   // handleSubmit
-  const handleSubmit = () => {
-    if (isEdit) {
-      const payload = {
-        name: formData.name,
-        email: formData.email,
-        role: formData.role,
-      };
-
-      // hanya kirim password kalau ada isinya
-      if (formData.password.trim() !== "") {
-        payload.password = formData.password;
-      }
-
-      editUser(formData.id, payload, () => fetchUsers(page, limit, search));
-    } else {
-      addUser(formData, () => fetchUsers(page, limit, search));
+  const handleSubmit = async () => {
+    // Validasi form
+    if (!validateForm()) {
+      return;
     }
 
-    setShowModal(false);
+    setSubmitting(true);
+
+    try {
+      if (isEdit) {
+        const payload = {
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          role: formData.role,
+        };
+
+        // hanya kirim password kalau ada isinya
+        if (formData.password && formData.password.trim() !== "") {
+          payload.password = formData.password;
+        }
+
+        console.log("Submitting edit with payload:", payload);
+        await editUser(formData.id, payload, () => fetchUsers(page, limit, search));
+        alert("User berhasil diupdate!");
+      } else {
+        const payload = {
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          password: formData.password,
+          role: formData.role,
+        };
+
+        console.log("Submitting create with payload:", payload);
+        await addUser(payload, () => fetchUsers(page, limit, search));
+        alert("User berhasil ditambahkan!");
+      }
+
+      await fetchUsers(page, limit, search);
+      setShowModal(false);
+    } catch (error) {
+      console.error("Error submitting form:", error);
+      alert("Gagal menyimpan user: " + error.message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const contentBlurStyle = {
@@ -170,7 +219,7 @@ export default function UserPage() {
                         <td className="p-2">
                           <div className="flex items-center">
                             <span
-                              title={user.online ? `Online — aktif ${timeAgo(user.last_active)}` : `Offline — terakhir aktif ${user.last_active ? timeAgo(user.last_active) : 'tidak diketahui'}`}
+                              title={user.online ? `Online – aktif ${timeAgo(user.last_active)}` : `Offline – terakhir aktif ${user.last_active ? timeAgo(user.last_active) : 'tidak diketahui'}`}
                               className={`inline-block w-3 h-3 rounded-full mr-3`}
                               style={{
                                 backgroundColor: user.online ? "#16a34a" : "#dc2626",
@@ -218,44 +267,54 @@ export default function UserPage() {
             </div>
           </div>
 
-          {/* Modal add/edit (unchanged) */}
+          {/* Modal add/edit */}
           {showModal && (
-            <div className="fixed inset-0 bg-black bg-opacity-20 flex items-center justify-center">
+            <div className="fixed inset-0 bg-black bg-opacity-20 flex items-center justify-center z-40">
               <div className="bg-white p-6 rounded-lg w-96 shadow-lg">
                 <h2 className="text-lg font-bold mb-4">
                   {isEdit ? "Edit User" : "Tambah User"}
                 </h2>
 
                 <div className="mb-3">
-                  <label className="block text-sm font-medium">Nama</label>
+                  <label className="block text-sm font-medium">
+                    Nama <span className="text-red-500">*</span>
+                  </label>
                   <input
                     type="text"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     className="w-full border p-2 rounded mt-1"
-                  />
-                </div>
-
-                <div className="mb-3">
-                  <label className="block text-sm font-medium">Email</label>
-                  <input
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full border p-2 rounded mt-1"
+                    placeholder="Masukkan nama"
+                    disabled={submitting}
                   />
                 </div>
 
                 <div className="mb-3">
                   <label className="block text-sm font-medium">
-                    Password {isEdit && <span className="text-gray-500 text-xs">(kosongkan jika tidak diubah)</span>}
+                    Email <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    className="w-full border p-2 rounded mt-1"
+                    placeholder="user@example.com"
+                    disabled={submitting}
+                  />
+                </div>
+
+                <div className="mb-3">
+                  <label className="block text-sm font-medium">
+                    Password {!isEdit && <span className="text-red-500">*</span>}
+                    {isEdit && <span className="text-gray-500 text-xs">(kosongkan jika tidak diubah)</span>}
                   </label>
                   <input
                     type="password"
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                     className="w-full border p-2 rounded mt-1"
-                    placeholder={isEdit ? "Biarkan kosong jika tidak ingin ubah" : ""}
+                    placeholder={isEdit ? "Biarkan kosong jika tidak ingin ubah" : "Minimal 6 karakter"}
+                    disabled={submitting}
                   />
                 </div>
 
@@ -265,24 +324,29 @@ export default function UserPage() {
                     value={formData.role}
                     onChange={(e) => setFormData({ ...formData, role: e.target.value })}
                     className="w-full border p-2 rounded mt-1"
+                    disabled={submitting}
                   >
                     <option value="user">User</option>
                     <option value="admin">Admin</option>
+                    <option value="sales">Sales</option>
+                    <option value="dll">DLL</option>
                   </select>
                 </div>
 
-                <div className="flex justify-end gap-2">
+                <div className="flex justify-end gap-2 mt-6">
                   <button
                     onClick={() => setShowModal(false)}
                     className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
+                    disabled={submitting}
                   >
                     Batal
                   </button>
                   <button
                     onClick={handleSubmit}
-                    className="px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600"
+                    className="px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600 disabled:opacity-50"
+                    disabled={submitting}
                   >
-                    Simpan
+                    {submitting ? "Menyimpan..." : "Simpan"}
                   </button>
                 </div>
               </div>

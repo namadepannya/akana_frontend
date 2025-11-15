@@ -1,7 +1,7 @@
 // src/pages/AddMastercardPage.jsx
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import Select from "react-select"; // ✅ TAMBAHAN: Import react-select
+import Select from "react-select"; // ✅ Import react-select untuk searchable dropdown
 import {
   getCustomers,
   getTypeBoxes,
@@ -15,7 +15,7 @@ import {
   WARNA_OPTIONS 
 } from "../services/mastercardServices";
 
-// ✅ TAMBAHAN: Custom styles untuk react-select agar matching dengan design
+// ✅ Custom styles untuk react-select agar matching dengan design
 const customSelectStyles = {
   control: (base) => ({
     ...base,
@@ -96,7 +96,7 @@ const OptionalItemForm = ({
                   />
                 </div>
 
-                {/* ✅ TAMBAHAN: Input Jumlah Lubang (hanya untuk Partisi) */}
+                {/* ✅ Input Jumlah Lubang (hanya untuk Partisi) */}
                 {(title === "Partisi Panjang" || title === "Partisi Lebar") && (
                   <div>
                     <label className="block font-medium text-sm mb-1">Jumlah Lubang</label>
@@ -127,7 +127,7 @@ const OptionalItemForm = ({
                   </select>
                 </div>
 
-                {/* ✅ PERUBAHAN: Gunakan react-select untuk searchable dropdown */}
+                {/* ✅ Paper Combination dengan react-select (Searchable) */}
                 <div className="md:col-span-2 lg:col-span-3">
                   <label className="block font-medium text-sm mb-1">
                     Paper Combination (Inner/Medium/Outer)
@@ -185,6 +185,7 @@ export default function AddMastercardPage() {
   const [partisiLebar, setPartisiLebar] = useState([]);
 
   const [customers, setCustomers] = useState([]);
+  const [customerOptions, setCustomerOptions] = useState([]); // ✅ TAMBAHAN: Options untuk react-select
   const [typeBoxes, setTypeBoxes] = useState([]);
   const [flutes, setFlutes] = useState([]);
   const [paperCombinations, setPaperCombinations] = useState([]);
@@ -208,11 +209,21 @@ export default function AddMastercardPage() {
         console.log("✅ Flutes Response:", flutesRes);
         console.log("✅ Papers Response:", papersRes);
 
-        setCustomers(
-          Array.isArray(customersRes) ? customersRes : 
+        // ✅ Process customers data
+        const customersArray = Array.isArray(customersRes) ? customersRes : 
           customersRes?.data ? customersRes.data : 
-          customersRes?.items ? customersRes.items : []
-        );
+          customersRes?.items ? customersRes.items : [];
+        
+        setCustomers(customersArray);
+        
+        // ✅ TAMBAHAN: Konversi customers ke format react-select options
+        const customerOpts = customersArray.map(c => ({
+          value: c.id,
+          label: c.name,
+          // Tambahkan data lengkap customer untuk referensi jika diperlukan
+          customer: c
+        }));
+        setCustomerOptions(customerOpts);
         
         setTypeBoxes(
           Array.isArray(typeBoxesRes) ? typeBoxesRes : 
@@ -241,6 +252,7 @@ export default function AddMastercardPage() {
         console.error("❌ Error fetching dropdown data:", err);
         alert("Gagal memuat data: " + err.message);
         setCustomers([]);
+        setCustomerOptions([]);
         setTypeBoxes([]);
         setFlutes([]);
         setPaperCombinations([]);
@@ -253,6 +265,14 @@ export default function AddMastercardPage() {
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  // ✅ TAMBAHAN: Handler khusus untuk customer select (react-select)
+  const handleCustomerChange = (selectedOption) => {
+    setForm((prev) => ({ 
+      ...prev, 
+      customer_id: selectedOption ? selectedOption.value : '' 
+    }));
   };
 
   // Handler untuk data opsional dengan paper_combination
@@ -498,23 +518,25 @@ export default function AddMastercardPage() {
             </p>
           </div>
 
-          {/* Customer */}
+          {/* ✅ CUSTOMER - SEARCHABLE DROPDOWN dengan react-select */}
           <div>
-            <label className="block font-medium mb-1">Customer <span className="text-red-500">*</span></label>
-            <select
-              name="customer_id"
-              value={form.customer_id}
-              onChange={handleChange}
-              className="border p-2 rounded w-full"
+            <label className="block font-medium mb-1">
+              Customer <span className="text-red-500">*</span>
+            </label>
+            <Select
+              options={customerOptions}
+              value={customerOptions.find(opt => opt.value === form.customer_id) || null}
+              onChange={handleCustomerChange}
+              placeholder="Ketik untuk mencari customer..."
+              isClearable
+              isSearchable
+              styles={customSelectStyles}
+              noOptionsMessage={() => "Tidak ada customer yang cocok"}
               required
-            >
-              <option value="">-- Pilih Customer --</option>
-              {customers.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+            />
+            <p className="text-xs text-gray-500 mt-1">
+              💡 Tip: Ketik nama customer untuk mencari dengan cepat
+            </p>
           </div>
 
           {/* Nama Barang */}
@@ -607,7 +629,7 @@ export default function AddMastercardPage() {
             </select>
           </div>
 
-          {/* ✅ PERUBAHAN: Paper Combination dengan react-select (Searchable) */}
+          {/* ✅ Paper Combination dengan react-select (Searchable) */}
           <div>
             <label className="block font-medium mb-1">
               Paper Combination (Inner/Medium/Outer)
@@ -780,7 +802,7 @@ export default function AddMastercardPage() {
             <ul className="text-sm text-blue-700 space-y-1">
               <li>• NoMC dibuat otomatis oleh sistem (Format: PS-0001, PS-0002, ...)</li>
               <li>• Data yang bertanda (*) merah wajib diisi</li>
-              <li>• Paper Combination: Ketik untuk mencari kombinasi dengan cepat</li>
+              <li>• Customer & Paper Combination: Ketik untuk mencari dengan cepat</li>
               <li>• Data tambahan di bawah bersifat opsional dan dapat diisi sesuai kebutuhan pemesanan</li>
             </ul>
           </div>

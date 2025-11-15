@@ -24,6 +24,8 @@ export const getUsers = async (token, page = 1, limit = 10, search = "") => {
 };
 
 export const createUser = async (token, newUser) => {
+  console.log("Creating user with data:", newUser); // Debug log
+  
   const response = await fetch(`${API_BASE}/users`, {
     method: "POST",
     headers: {
@@ -33,11 +35,19 @@ export const createUser = async (token, newUser) => {
     body: JSON.stringify(newUser),
   });
 
-  if (!response.ok) throw new Error("Gagal menambah User");
-  return await response.json();
+  const responseData = await response.json();
+  console.log("Create user response:", responseData); // Debug log
+
+  if (!response.ok) {
+    throw new Error(responseData.message || "Gagal menambah User");
+  }
+  
+  return responseData;
 };
 
 export const updateUser = async (token, id, updatedUser) => {
+  console.log("Updating user with data:", updatedUser); // Debug log
+  
   const response = await fetch(`${API_BASE}/users/${id}`, {
     method: "PUT",
     headers: {
@@ -47,8 +57,14 @@ export const updateUser = async (token, id, updatedUser) => {
     body: JSON.stringify(updatedUser),
   });
 
-  if (!response.ok) throw new Error("Gagal update User");
-  return await response.json();
+  const responseData = await response.json();
+  console.log("Update user response:", responseData); // Debug log
+
+  if (!response.ok) {
+    throw new Error(responseData.message || "Gagal update User");
+  }
+  
+  return responseData;
 };
 
 export const deleteUser = async (token, id) => {
@@ -59,6 +75,12 @@ export const deleteUser = async (token, id) => {
     },
   });
 
-  if (!response.ok) throw new Error("Gagal hapus User");
-  return await response.json();
+  const responseData = await response.json();
+  console.log("Delete user response:", responseData); // Debug log
+
+  if (!response.ok) {
+    throw new Error(responseData.message || "Gagal hapus User");
+  }
+  
+  return responseData;
 };
