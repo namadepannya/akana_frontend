@@ -158,7 +158,8 @@ const Sidebar = () => {
             <Layers size={16} />
             Rumus regular
           </NavLink>
-            <NavLink
+            {/* Paper Spec - Disembunyikan karena tidak digunakan lagi */}
+            {/* <NavLink
             to="/paperspec"
             className={({ isActive }) =>
               `flex items-center gap-2 p-2 rounded-md transition-colors
@@ -167,7 +168,7 @@ const Sidebar = () => {
           >
             <Package size={16} />
             Paper Spec
-          </NavLink>
+          </NavLink> */}
           <NavLink
             to="/users"
             className={({ isActive }) =>

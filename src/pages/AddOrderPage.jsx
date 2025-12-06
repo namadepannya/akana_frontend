@@ -62,8 +62,12 @@ export default function AddOrderPage() {
 
         console.log("✅ Mastercards Array:", mcArray);
 
+        // 🔒 Filter hanya mastercard yang tidak terkunci (is_lock = false)
+        const unlockedMastercards = mcArray.filter(mc => !mc.is_lock);
+        console.log(`✅ Unlocked Mastercards: ${unlockedMastercards.length} dari ${mcArray.length} total`);
+
         // Generate options untuk react-select dengan format yang informatif
-        const options = mcArray.map(mc => ({
+        const options = unlockedMastercards.map(mc => ({
           value: mc.nomc,
           label: `${mc.nomc} - ${mc.customer?.name || 'N/A'} - ${mc.nama_barang}`,
           data: mc // Simpan data lengkap untuk referensi
@@ -200,7 +204,7 @@ export default function AddOrderPage() {
               noOptionsMessage={() => "Tidak ada mastercard yang cocok"}
             />
             <p className="text-sm text-gray-500 mt-1">
-              💡 Tip: Ketik NoMC, nama customer, atau nama barang untuk mencari cepat | Total: {mastercardOptions.length} mastercard
+              💡 Tip: Ketik NoMC, nama customer, atau nama barang untuk mencari cepat | Total: {mastercardOptions.length} mastercard (hanya yang tidak terkunci 🔓)
             </p>
           </div>
 
@@ -309,6 +313,7 @@ export default function AddOrderPage() {
               <li>• NO PO dibuat otomatis oleh sistem (Format: PO-0001, PO-0002, ...)</li>
               <li>• Data yang bertanda (*) merah wajib diisi</li>
               <li>• Pilih Mastercard dengan mengetik di dropdown untuk mencari cepat</li>
+              <li>• 🔒 Hanya mastercard yang tidak terkunci yang dapat digunakan untuk order</li>
               <li>• ⚠️ Order yang sudah dibuat tidak bisa diubah (untuk mencegah manipulasi data)</li>
             </ul>
           </div>

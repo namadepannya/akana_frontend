@@ -439,7 +439,15 @@ const renderItemDetail = (item, showJumlahLubang = false) => {
                       <td className="p-3">{mc.customer?.name || "-"}</td>
                       <td className="p-3">{mc.nama_barang}</td>
                       <td className="p-3">
-                        <div className="flex gap-1">
+                        <div className="flex gap-1 items-center">
+                          {/* 🔒 ICON STATUS LOCK */}
+                          <span 
+                            className={`text-xl ${mc.is_lock ? 'text-red-600' : 'text-green-600'}`}
+                            title={mc.is_lock ? 'Mastercard Terkunci' : 'Mastercard Tidak Terkunci'}
+                          >
+                            {mc.is_lock ? '🔒' : '🔓'}
+                          </span>
+                          
                           <button
                             onClick={() => openDetailModal(mc)}
                             className="p-1 text-green-600 hover:text-green-800 transition-colors"
