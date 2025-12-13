@@ -1,7 +1,8 @@
 // src/pages/PrintMCBoxPage.jsx
 import { useState, useEffect } from "react";
 import { getOrders } from "../services/orderServices";
-import "./PrintMCBox.css"; // Import CSS untuk styling print
+import { calculateCardboardMetrics } from "../utils/cardboardCalculations";
+import "./PrintMCBox.css";
 
 // -----------------------------------------------------------------
 // Helper 1: Celah Lipat
@@ -65,17 +66,29 @@ const DimensionLine = ({ text, direction, className }) => {
 // -----------------------------------------------------------------
 // Komponen Box Diagram V3
 // -----------------------------------------------------------------
-const BoxDiagramV3 = ({ panjang = 0, lebar = 0, tinggi = 0 }) => {
-  // Variabel Ukuran
+// -----------------------------------------------------------------
+// Komponen Box Diagram V3 - FULLY CORRECTED VERSION
+// Menampilkan nilai HASIL KALKULASI dari metrics
+// -----------------------------------------------------------------
+const BoxDiagramV3 = ({ panjang = 0, lebar = 0, tinggi = 0, metrics = null }) => {
+  // Variabel Ukuran Visual (untuk styling saja)
   const wP = "w-48"; // Lebar Panel Panjang (P)
   const wL = "w-32"; // Lebar Panel Lebar (L)
   const hT = "h-64"; // Tinggi Panel (T)
   const hFlap = "h-24"; // Tinggi Flap
   const wJoint = "w-12"; // Lebar panel sambungan (Joint)
 
-  // Hitung panjang sheet pola
-  const panjangSheetPola = (panjang * 2) + (lebar * 2);
-  const lebarSheetPola = tinggi + lebar; // T + L/2 + L/2
+  // ✅ SHEET POLA: Gunakan metrics jika tersedia
+  const panjangSheetPola = metrics?.panjangSheetPola || ((panjang * 2) + (lebar * 2));
+  const lebarSheetPola = metrics?.lebarSheetPola || (tinggi + lebar);
+  
+  // ✅ DISPLAY VALUES: Gunakan nilai kalkulasi dari metrics
+  const displayP1 = metrics?.p1 || panjang;
+  const displayL1 = metrics?.l1 || lebar;
+  const displayP2 = metrics?.p2 || panjang;
+  const displayL2 = metrics?.l2 || lebar;
+  const displayFlap = metrics?.titikPotong1 || Math.round(lebar / 2);
+  const displayJoint = metrics?.joint || 0;
 
   return (
     <div className="p-20 bg-white flex justify-center text-black">
@@ -87,19 +100,19 @@ const BoxDiagramV3 = ({ panjang = 0, lebar = 0, tinggi = 0 }) => {
             <div className={`${wJoint}`} />
             <FoldGap heightClass={hFlap} isBody={false} />
             <div className={`${wP} ${hFlap} border-t border-l border-r border-black flex items-center justify-center`}>
-              <span className="text-xs text-gray-400">{panjang}</span>
+              <span className="text-xs text-gray-400">{displayP1}</span>
             </div>
             <FoldGap heightClass={hFlap} isBody={false} />
             <div className={`${wL} ${hFlap} border-t border-l border-r border-black flex items-center justify-center`}>
-              <span className="text-xs text-gray-400">{lebar}</span>
+              <span className="text-xs text-gray-400">{displayL1}</span>
             </div>
             <FoldGap heightClass={hFlap} isBody={false} />
             <div className={`${wP} ${hFlap} border-t border-l border-r border-black flex items-center justify-center`}>
-              <span className="text-xs text-gray-400">{panjang}</span>
+              <span className="text-xs text-gray-400">{displayP2}</span>
             </div>
             <FoldGap heightClass={hFlap} isBody={false} />
             <div className={`${wL} ${hFlap} border-t border-l border-r border-black flex items-center justify-center`}>
-              <span className="text-xs text-gray-400">{lebar}</span>
+              <span className="text-xs text-gray-400">{displayL2}</span>
             </div>
             {/* Garis putus-putus titik potong 1 */}
             <div className="absolute bottom-0 left-[calc(3rem+0.75rem)] right-0 h-px border-b border-dashed border-gray-600" />
@@ -120,25 +133,25 @@ const BoxDiagramV3 = ({ panjang = 0, lebar = 0, tinggi = 0 }) => {
             {/* Panel P1 */}
             <div className={`${wP} ${hT} border-t border-b border-black relative flex flex-col items-center justify-center`}>
               <span className="text-4xl text-gray-500 font-bold">P1</span>
-              <span className="text-lg text-gray-600 mt-2">{panjang}</span>
+              <span className="text-lg text-gray-600 mt-2">{displayP1}</span>
             </div>
             <FoldGap heightClass={hT} isBody={true} />
             {/* Panel L1 */}
             <div className={`${wL} ${hT} border-t border-b border-black relative flex flex-col items-center justify-center`}>
               <span className="text-4xl text-gray-500 font-bold">L1</span>
-              <span className="text-lg text-gray-600 mt-2">{lebar}</span>
+              <span className="text-lg text-gray-600 mt-2">{displayL1}</span>
             </div>
             <FoldGap heightClass={hT} isBody={true} />
             {/* Panel P2 */}
             <div className={`${wP} ${hT} border-t border-b border-black relative flex flex-col items-center justify-center`}>
               <span className="text-4xl text-gray-500 font-bold">P2</span>
-              <span className="text-lg text-gray-600 mt-2">{panjang}</span>
+              <span className="text-lg text-gray-600 mt-2">{displayP2}</span>
             </div>
             <FoldGap heightClass={hT} isBody={true} label="Titik Potong 3" />
             {/* Panel L2 */}
             <div className={`${wL} ${hT} border-t border-b border-r border-black relative flex flex-col items-center justify-center`}>
               <span className="text-4xl text-gray-500 font-bold">L2</span>
-              <span className="text-lg text-gray-600 mt-2">{lebar}</span>
+              <span className="text-lg text-gray-600 mt-2">{displayL2}</span>
             </div>
           </div>
 
@@ -147,19 +160,19 @@ const BoxDiagramV3 = ({ panjang = 0, lebar = 0, tinggi = 0 }) => {
             <div className={`${wJoint}`} />
             <FoldGap heightClass={hFlap} isBody={false} />
             <div className={`${wP} ${hFlap} border-b border-l border-r border-black flex items-center justify-center`}>
-              <span className="text-xs text-gray-400">{panjang}</span>
+              <span className="text-xs text-gray-400">{displayP1}</span>
             </div>
             <FoldGap heightClass={hFlap} isBody={false} />
             <div className={`${wL} ${hFlap} border-b border-l border-r border-black flex items-center justify-center`}>
-              <span className="text-xs text-gray-400">{lebar}</span>
+              <span className="text-xs text-gray-400">{displayL1}</span>
             </div>
             <FoldGap heightClass={hFlap} isBody={false} />
             <div className={`${wP} ${hFlap} border-b border-l border-r border-black flex items-center justify-center`}>
-              <span className="text-xs text-gray-400">{panjang}</span>
+              <span className="text-xs text-gray-400">{displayP2}</span>
             </div>
             <FoldGap heightClass={hFlap} isBody={false} />
             <div className={`${wL} ${hFlap} border-b border-l border-r border-black flex items-center justify-center`}>
-              <span className="text-xs text-gray-400">{lebar}</span>
+              <span className="text-xs text-gray-400">{displayL2}</span>
             </div>
             {/* Garis putus-putus titik potong 2 */}
             <div className="absolute top-0 left-[calc(3rem+0.75rem)] right-0 h-px border-t border-dashed border-gray-600" />
@@ -177,39 +190,39 @@ const BoxDiagramV3 = ({ panjang = 0, lebar = 0, tinggi = 0 }) => {
           className="left-[-4rem] top-[6rem] h-64" 
         />
         <DimensionLine 
-          text={`Flap: ${Math.round(lebar/2)}mm`} 
+          text={`Flap: ${displayFlap}mm`} 
           direction="vertical" 
           className="left-[-5rem] top-0 h-24" 
         />
         <DimensionLine 
-          text={`Flap: ${Math.round(lebar/2)}mm`} 
+          text={`Flap: ${displayFlap}mm`} 
           direction="vertical" 
           className="left-[-5rem] top-[calc(6rem+16rem)] h-24" 
         />
         
         {/* Dimensi Horizontal */}
         <DimensionLine 
-          text="Joint" 
+          text={`Joint: ${displayJoint}mm`} 
           direction="horizontal" 
           className="bottom-[-3rem] left-0 w-12" 
         />
         <DimensionLine 
-          text={`P: ${panjang}mm`} 
+          text={`P: ${displayP1}mm`} 
           direction="horizontal" 
           className="top-[-2rem] left-[calc(3rem+0.75rem)] w-48" 
         />
         <DimensionLine 
-          text={`L: ${lebar}mm`} 
+          text={`L: ${displayL1}mm`} 
           direction="horizontal" 
           className="top-[-2rem] left-[calc(3rem+0.75rem+12rem+0.75rem)] w-32" 
         />
         <DimensionLine 
-          text={`P: ${panjang}mm`} 
+          text={`P: ${displayP2}mm`} 
           direction="horizontal" 
           className="top-[-2rem] left-[calc(3rem+0.75rem+12rem+0.75rem+8rem+0.75rem)] w-48" 
         />
         <DimensionLine 
-          text={`L: ${lebar}mm`} 
+          text={`L: ${displayL2}mm`} 
           direction="horizontal" 
           className="top-[-2rem] left-[calc(3rem+0.75rem+12rem+0.75rem+8rem+0.75rem+12rem+0.75rem)] w-32" 
         />
@@ -231,7 +244,6 @@ const BoxDiagramV3 = ({ panjang = 0, lebar = 0, tinggi = 0 }) => {
     </div>
   );
 };
-
 export default function PrintMCBoxPage() {
   const token = localStorage.getItem("token");
   const [orders, setOrders] = useState([]);
@@ -239,9 +251,10 @@ export default function PrintMCBoxPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    fetchAllOrders();
-  }, []);
+useEffect(() => {
+  fetchAllOrders();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, []);
 
   // Set initial index based on defaultPrintNoPo from localStorage
   useEffect(() => {
@@ -293,15 +306,6 @@ export default function PrintMCBoxPage() {
     if (index !== -1) {
       setCurrentIndex(index);
     }
-  };
-
-  // ✅ Helper function untuk format paper spec
-  const formatPaperSpec = (innerPaper, mediumPaper, outerPaper) => {
-    const parts = [];
-    if (innerPaper) parts.push(`I:${innerPaper.code || innerPaper.name || '-'}`);
-    if (mediumPaper) parts.push(`M:${mediumPaper.code || mediumPaper.name || '-'}`);
-    if (outerPaper) parts.push(`O:${outerPaper.code || outerPaper.name || '-'}`);
-    return parts.length > 0 ? parts.join(' | ') : '-';
   };
 
   // ✅ NEW: Helper function untuk detail paper spec dengan relasi lengkap
@@ -376,6 +380,7 @@ export default function PrintMCBoxPage() {
   const currentOrder = orders[currentIndex];
   const mc = currentOrder?.mastercard;
   const checklistState = getChecklistState(mc);
+  const metrics = calculateCardboardMetrics(mc);
 
   return (
     <div className="print-container">
@@ -510,19 +515,13 @@ export default function PrintMCBoxPage() {
             <div className="info-row">
               <span className="label">UKURAN SHEET NETTO</span>
               <span className="separator">:</span>
-              <div className="ukuran-grid">
-                <span>P</span>
-                <span className="value-box">{mc?.panjang || 0}</span>
-                <span>X</span>
-                <span>L</span>
-                <span className="value-box">{mc?.lebar || 0}</span>
-              </div>
+              <span className="value">{metrics.ukuranSheetNetto}</span>
             </div>
             <div className="info-row">
-              <span className="label">SCORER</span>
-              <span className="separator">:</span>
-              <span className="value">-</span>
-            </div>
+            <span className="label">SCORER</span>
+            <span className="separator">:</span>
+            <span className="value">{metrics.scorer}</span>
+          </div>
             <div className="info-row">
               <span className="label">UK. PESAN SHEET</span>
               <span className="separator">:</span>
@@ -810,10 +809,11 @@ export default function PrintMCBoxPage() {
           </div>
 
           <div className="production-content">
-            <BoxDiagramV3 
+           <BoxDiagramV3 
               panjang={mc?.panjang || 0} 
               lebar={mc?.lebar || 0} 
               tinggi={mc?.tinggi || 0}
+              metrics={metrics}  
             />
           </div>
         </div>
@@ -824,6 +824,14 @@ export default function PrintMCBoxPage() {
             <p><strong>Order NO PO:</strong> {currentOrder?.no_po || "-"}</p>
             <p><strong>Harga:</strong> Rp {currentOrder?.harga?.toLocaleString('id-ID') || 0}</p>
             <p><strong>Total:</strong> Rp {((currentOrder?.harga || 0) * (currentOrder?.qty || 0)).toLocaleString('id-ID')}</p>
+            
+            {/* ✅ DEBUG MODE - Hapus setelah testing */}
+            <hr className="my-2" />
+            <p><strong>🔧 DEBUG - Metrics:</strong></p>
+            <p>Flute: {metrics.kodeFlute} | Type Box: {metrics.typeBoxCode}</p>
+            <p>P1: {metrics.p1} | L1: {metrics.l1} | P2: {metrics.p2} | L2: {metrics.l2}</p>
+            <p>Titik Potong: {metrics.scorer}</p>
+            <p>Sheet: {metrics.ukuranSheetNetto}</p>
           </div>
         </div>
       </div>

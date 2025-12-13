@@ -268,20 +268,6 @@ export default function MastercardPage() {
       setDeleting(false);
     }
   };
-
-  // Helper functions
-  const displayColors = (mc) => {
-    const colors = [];
-    if (mc.warna_1) colors.push(mc.warna_1);
-    if (mc.warna_2) colors.push(mc.warna_2);
-    if (mc.warna_3) colors.push(mc.warna_3);
-    if (mc.warna_4) colors.push(mc.warna_4);
-    return colors.length > 0 ? colors.join(", ") : "-";
-  };
-
-  // ❌ HAPUS: Helper untuk form tambah data (tidak dipakai lagi)
-
-  // ✅ FUNGSI BARU: Helper untuk render detail item dengan info lengkap
 const renderItemDetail = (item, showJumlahLubang = false) => {
   if (!item) return null;
   

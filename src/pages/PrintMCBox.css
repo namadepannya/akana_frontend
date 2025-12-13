@@ -274,7 +274,7 @@
   font-weight: 600;
   font-size: 15px;
   cursor: pointer;
-  user-select: none;
+  /* user-select: none; */
 }
 
 .checklist-divider {
@@ -467,8 +467,8 @@
   }
 
   body {
-    print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   /* EXTREME COMPRESS FOR PRINT */
