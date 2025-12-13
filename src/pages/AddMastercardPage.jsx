@@ -367,6 +367,10 @@ export default function AddMastercardPage() {
   const [filteredMainPaperCombos, setFilteredMainPaperCombos] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // State modal sukses
+  const [successModalOpen, setSuccessModalOpen] = useState(false);
+  const [createdNoMC, setCreatedNoMC] = useState("");
+
   // Fetch dropdown data
   useEffect(() => {
     (async () => {
@@ -659,12 +663,24 @@ export default function AddMastercardPage() {
       console.log("Complete Data:", JSON.stringify(completeData, null, 2));
 
       const result = await createMastercardComplete(token, completeData);
-      alert(`Master Card berhasil ditambahkan dengan NoMC: ${result.data.nomc}`);
-      navigate("/mastercards");
+      setCreatedNoMC(result.data.nomc);
+      setSuccessModalOpen(true);
     } catch (err) {
       console.error("Error:", err);
       alert(`Gagal: ${err.message}`);
     }
+  };
+
+  const closeSuccessModal = () => {
+    setSuccessModalOpen(false);
+    navigate("/mastercards");
+  };
+
+  const contentBlurStyle = {
+    transition: "filter 200ms ease, opacity 200ms ease",
+    filter: successModalOpen ? "blur(4px) brightness(0.85)" : "none",
+    pointerEvents: successModalOpen ? "none" : "auto",
+    userSelect: successModalOpen ? "none" : "auto",
   };
 
   if (loading) {
@@ -678,7 +694,9 @@ export default function AddMastercardPage() {
   }
 
   return (
-    <div className="p-6">
+    <div className="relative">
+      <div style={contentBlurStyle}>
+        <div className="p-6">
       <div className="bg-white p-6 rounded shadow">
         <h1 className="text-xl font-bold mb-4">Tambah Master Card</h1>
 
@@ -1068,6 +1086,47 @@ export default function AddMastercardPage() {
           </div>
         </form>
       </div>
+        </div>
+      </div>
+
+      {/* MODAL SUKSES */}
+      {successModalOpen && createdNoMC && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center"
+          aria-modal="true"
+          role="dialog"
+        >
+          <div
+            className="absolute inset-0 bg-black opacity-30"
+            onClick={closeSuccessModal}
+          />
+
+          <div
+            className="relative bg-white rounded-lg shadow-lg w-96 p-5 z-10"
+            role="document"
+            aria-labelledby="success-title"
+            aria-describedby="success-desc"
+          >
+            <h3 id="success-title" className="text-lg font-semibold mb-2">
+              Master Card Berhasil Ditambahkan!
+            </h3>
+            <p id="success-desc" className="text-sm text-gray-600 mb-4">
+              Master Card dengan NoMC{" "}
+              <span className="font-medium">"{createdNoMC}"</span> telah
+              berhasil ditambahkan.
+            </p>
+
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={closeSuccessModal}
+                className="px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600"
+              >
+                OK
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
