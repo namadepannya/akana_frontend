@@ -37,6 +37,24 @@ export default function AddOrderPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
+  // State modal sukses
+  const [successModalOpen, setSuccessModalOpen] = useState(false);
+  const [createdNoPO, setCreatedNoPO] = useState("");
+
+  // Fungsi close modal
+  const closeSuccessModal = () => {
+    setSuccessModalOpen(false);
+    navigate("/orders");
+  };
+
+  // Blur style untuk konten utama saat modal terbuka
+  const contentBlurStyle = {
+    transition: "filter 200ms ease, opacity 200ms ease",
+    filter: successModalOpen ? "blur(4px) brightness(0.85)" : "none",
+    pointerEvents: successModalOpen ? "none" : "auto",
+    userSelect: successModalOpen ? "none" : "auto",
+  };
+
   // Fetch data saat component mount
   useEffect(() => {
     (async () => {
@@ -149,8 +167,8 @@ export default function AddOrderPage() {
       console.log("Data yang dikirim:", orderData);
 
       const result = await createOrder(token, orderData);
-      alert(`Order berhasil ditambahkan dengan NO PO: ${result.data.no_po}`);
-      navigate("/orders");
+      setCreatedNoPO(result.data.no_po);
+      setSuccessModalOpen(true);
     } catch (err) {
       console.error("Error:", err);
       alert(`Gagal: ${err.message}`);
@@ -170,7 +188,9 @@ export default function AddOrderPage() {
   }
 
   return (
-    <div className="p-6">
+    <div className="relative">
+      <div style={contentBlurStyle}>
+        <div className="p-6">
       <div className="bg-white p-6 rounded shadow">
         <h1 className="text-xl font-bold mb-4">Tambah Order</h1>
 
@@ -338,6 +358,47 @@ export default function AddOrderPage() {
           </div>
         </form>
       </div>
+        </div>
+      </div>
+
+      {/* MODAL SUKSES */}
+      {successModalOpen && createdNoPO && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center"
+          aria-modal="true"
+          role="dialog"
+        >
+          <div
+            className="absolute inset-0 bg-black opacity-30"
+            onClick={closeSuccessModal}
+          />
+
+          <div
+            className="relative bg-white rounded-lg shadow-lg w-96 p-5 z-10"
+            role="document"
+            aria-labelledby="success-title"
+            aria-describedby="success-desc"
+          >
+            <h3 id="success-title" className="text-lg font-semibold mb-2">
+              Order Berhasil Ditambahkan!
+            </h3>
+            <p id="success-desc" className="text-sm text-gray-600 mb-4">
+              Order dengan NO PO{" "}
+              <span className="font-medium">"{createdNoPO}"</span> telah
+              berhasil ditambahkan.
+            </p>
+
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={closeSuccessModal}
+                className="px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600"
+              >
+                OK
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
