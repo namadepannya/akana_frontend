@@ -778,3 +778,17 @@ export const WARNA_OPTIONS = [
   { value: 'Coklat', label: 'Coklat' },
   { value: 'Pink', label: 'Pink' }
 ];
+
+// Get total count mastercards (untuk dashboard)
+export async function getMastercardsCount(token) {
+  const res = await fetch(`${API_BASE}/mastercards/count`, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!res.ok) throw new Error("Gagal mendapatkan total mastercards");
+  return res.json(); // Expected: { count: 456 }
+}

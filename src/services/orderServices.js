@@ -64,9 +64,19 @@ export async function createOrder(token, payload) {
   return res.json();
 }
 
-// ❌ NO UPDATE - Order tidak bisa diubah setelah dibuat
+// Get total count orders (untuk dashboard)
+export async function getOrdersCount(token) {
+  const res = await fetch(`${API_BASE}/orders/count`, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+  });
 
-// Delete order (soft delete)
+  if (!res.ok) throw new Error("Gagal mendapatkan total orders");
+  return res.json(); // Expected: { count: 123 }
+}
 export async function deleteOrder(token, id) {
   const res = await fetch(`${API_BASE}/orders/${id}`, {
     method: "DELETE",
