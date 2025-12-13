@@ -99,25 +99,29 @@ const BoxDiagramV3 = ({ panjang = 0, lebar = 0, tinggi = 0, metrics = null }) =>
           <div className="flex relative">
             <div className={`${wJoint}`} />
             <FoldGap heightClass={hFlap} isBody={false} />
+            {/* Flap Atas 1 - P1 (kosong) */}
             <div className={`${wP} ${hFlap} border-t border-l border-r border-black flex items-center justify-center`}>
-              <span className="text-xs text-gray-400">{displayP1}</span>
+              <span className="text-xs text-gray-400"></span>
             </div>
             <FoldGap heightClass={hFlap} isBody={false} />
+            {/* Flap Atas 2 - L1 (kosong) */}
             <div className={`${wL} ${hFlap} border-t border-l border-r border-black flex items-center justify-center`}>
-              <span className="text-xs text-gray-400">{displayL1}</span>
+              <span className="text-xs text-gray-400"></span>
             </div>
             <FoldGap heightClass={hFlap} isBody={false} />
+            {/* Flap Atas 3 - P2 (kosong) */}
             <div className={`${wP} ${hFlap} border-t border-l border-r border-black flex items-center justify-center`}>
-              <span className="text-xs text-gray-400">{displayP2}</span>
+              <span className="text-xs text-gray-400"></span>
             </div>
             <FoldGap heightClass={hFlap} isBody={false} />
+            {/* Flap Atas 4 - L2 (kosong) */}
             <div className={`${wL} ${hFlap} border-t border-l border-r border-black flex items-center justify-center`}>
-              <span className="text-xs text-gray-400">{displayL2}</span>
+              <span className="text-xs text-gray-400"></span>
             </div>
             {/* Garis putus-putus titik potong 1 */}
             <div className="absolute bottom-0 left-[calc(3rem+0.75rem)] right-0 h-px border-b border-dashed border-gray-600" />
             <span className="absolute bottom-0 right-9 -translate-y-1/2 bg-white px-2 text-xs text-gray-600">
-              titik potong 1
+              titik potong 1: {metrics?.titikPotong1 || displayFlap}mm
             </span>
           </div>
 
@@ -147,7 +151,7 @@ const BoxDiagramV3 = ({ panjang = 0, lebar = 0, tinggi = 0, metrics = null }) =>
               <span className="text-4xl text-gray-500 font-bold">P2</span>
               <span className="text-lg text-gray-600 mt-2">{displayP2}</span>
             </div>
-            <FoldGap heightClass={hT} isBody={true} label="Titik Potong 3" />
+            <FoldGap heightClass={hT} isBody={true} label={`Titik Potong 2: ${metrics?.titikPotong2 || (tinggi * 2)}`} />
             {/* Panel L2 */}
             <div className={`${wL} ${hT} border-t border-b border-r border-black relative flex flex-col items-center justify-center`}>
               <span className="text-4xl text-gray-500 font-bold">L2</span>
@@ -159,25 +163,29 @@ const BoxDiagramV3 = ({ panjang = 0, lebar = 0, tinggi = 0, metrics = null }) =>
           <div className="flex relative">
             <div className={`${wJoint}`} />
             <FoldGap heightClass={hFlap} isBody={false} />
+            {/* Flap Bawah 1 - P1 (kosong) */}
             <div className={`${wP} ${hFlap} border-b border-l border-r border-black flex items-center justify-center`}>
-              <span className="text-xs text-gray-400">{displayP1}</span>
+              <span className="text-xs text-gray-400"></span>
             </div>
             <FoldGap heightClass={hFlap} isBody={false} />
+            {/* Flap Bawah 2 - L1 (kosong) */}
             <div className={`${wL} ${hFlap} border-b border-l border-r border-black flex items-center justify-center`}>
-              <span className="text-xs text-gray-400">{displayL1}</span>
+              <span className="text-xs text-gray-400"></span>
             </div>
             <FoldGap heightClass={hFlap} isBody={false} />
+            {/* Flap Bawah 3 - P2 (kosong) */}
             <div className={`${wP} ${hFlap} border-b border-l border-r border-black flex items-center justify-center`}>
-              <span className="text-xs text-gray-400">{displayP2}</span>
+              <span className="text-xs text-gray-400"></span>
             </div>
             <FoldGap heightClass={hFlap} isBody={false} />
+            {/* Flap Bawah 4 - L2 (kosong) */}
             <div className={`${wL} ${hFlap} border-b border-l border-r border-black flex items-center justify-center`}>
-              <span className="text-xs text-gray-400">{displayL2}</span>
+              <span className="text-xs text-gray-400"></span>
             </div>
-            {/* Garis putus-putus titik potong 2 */}
+            {/* Garis putus-putus titik potong 3 */}
             <div className="absolute top-0 left-[calc(3rem+0.75rem)] right-0 h-px border-t border-dashed border-gray-600" />
             <span className="absolute top-3 right-9 -translate-y-1/2 bg-white px-2 text-xs text-gray-600">
-              titik potong 2
+              titik potong 3: {metrics?.titikPotong3 || displayFlap}mm
             </span>
           </div>
         </div>
@@ -188,16 +196,6 @@ const BoxDiagramV3 = ({ panjang = 0, lebar = 0, tinggi = 0, metrics = null }) =>
           text={`Tinggi (T): ${tinggi}mm`} 
           direction="vertical" 
           className="left-[-4rem] top-[6rem] h-64" 
-        />
-        <DimensionLine 
-          text={`Flap: ${displayFlap}mm`} 
-          direction="vertical" 
-          className="left-[-5rem] top-0 h-24" 
-        />
-        <DimensionLine 
-          text={`Flap: ${displayFlap}mm`} 
-          direction="vertical" 
-          className="left-[-5rem] top-[calc(6rem+16rem)] h-24" 
         />
         
         {/* Dimensi Horizontal */}
