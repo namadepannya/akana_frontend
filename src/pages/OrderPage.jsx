@@ -2,6 +2,8 @@
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { useOrders } from "../hooks/useOrders";
+import { uploadBuktiPenerimaan } from "../services/orderServices";
+
 
 export default function OrderPage() {
   const navigate = useNavigate();
@@ -82,6 +84,28 @@ export default function OrderPage() {
       maximumFractionDigits: 0
     }).format(amount);
   };
+
+  const handleUploadBukti = async (order) => {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = ".jpg,.jpeg,.png,.pdf";
+
+  input.onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    try {
+      await uploadBuktiPenerimaan(token, order.id, file);
+      alert("Bukti berhasil diupload");
+      fetchOrders({ page, limit, search });
+    } catch (err) {
+      console.error(err);
+      alert("Gagal upload bukti");
+    }
+  };
+
+  input.click();
+};
 
   // Calculate total
   const calculateTotal = (harga, qty) => {
@@ -274,6 +298,7 @@ export default function OrderPage() {
                   <th className="p-3 font-semibold">Harga</th>
                   <th className="p-3 font-semibold">Qty</th>
                   <th className="p-3 font-semibold">Total</th>
+                  <th className="p-3 font-semibold">Status</th>
                   <th className="p-3 font-semibold">Action</th>
                 </tr>
               </thead>
@@ -296,6 +321,17 @@ export default function OrderPage() {
                       <td className="p-3">{order.qty}</td>
                       <td className="p-3 font-semibold">{formatCurrency(calculateTotal(order.harga, order.qty))}</td>
                       <td className="p-3">
+                        <span
+                          className={`px-2 py-1 rounded text-sm font-medium
+                            ${order.status === 'berhasil'
+                              ? 'bg-green-100 text-green-700'
+                              : 'bg-yellow-100 text-yellow-700'
+                            }`}
+                        >
+                          {order.status || 'pending'}
+                        </span>
+                      </td>
+                      <td className="p-3">
                         <div className="flex gap-1">
                           <button
                             onClick={() => openDetailModal(order)}
@@ -311,6 +347,14 @@ export default function OrderPage() {
                           >
                             🖨️
                           </button>
+                          <button
+                            onClick={() => handleUploadBukti(order)}
+                            disabled={order.status === 'berhasil'}
+                            className="p-1 text-purple-600 hover:text-purple-800 disabled:opacity-40"
+                            title="Upload Bukti Penerimaan"
+                          >
+                            📎
+                          </button>    
                           {/* ❌ NO EDIT BUTTON - Order tidak bisa diubah */}
                           <button
                             onClick={() => openDeleteConfirm(order)}

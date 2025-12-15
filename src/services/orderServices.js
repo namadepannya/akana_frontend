@@ -89,3 +89,20 @@ export async function deleteOrder(token, id) {
   if (!res.ok) throw new Error("Gagal menghapus order");
   return res.json();
 }
+
+// Upload bukti penerimaan
+export async function uploadBuktiPenerimaan(token, orderId, file) {
+  const formData = new FormData();
+  formData.append('bukti', file);
+
+  const res = await fetch(`${API_BASE}/orders/${orderId}/upload-bukti`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: formData,
+  });
+
+  if (!res.ok) throw new Error("Gagal upload bukti");
+  return res.json();
+}
