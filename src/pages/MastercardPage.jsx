@@ -407,13 +407,14 @@ const renderItemDetail = (item, showJumlahLubang = false) => {
                   <th className="p-3 font-semibold">NoMC</th>
                   <th className="p-3 font-semibold">Customer</th>
                   <th className="p-3 font-semibold">Nama Barang</th>
+                  <th className="p-3 font-semibold">Dibuat Oleh</th>
                   <th className="p-3 font-semibold">Action</th>
                 </tr>
               </thead>
               <tbody>
                 {displayData.length === 0 && !loading ? (
                   <tr>
-                    <td colSpan="5" className="p-4 text-center text-gray-500">
+                    <td colSpan="6" className="p-4 text-center text-gray-500">
                       {error ? "Tidak dapat memuat data dari server" : "Belum ada data Master Card"}
                     </td>
                   </tr>
@@ -424,6 +425,16 @@ const renderItemDetail = (item, showJumlahLubang = false) => {
                       <td className="p-3 font-medium">{mc.nomc}</td>
                       <td className="p-3">{mc.customer?.name || "-"}</td>
                       <td className="p-3">{mc.nama_barang}</td>
+                      <td className="p-3">
+                      <div className="text-sm">
+                        <div className="font-medium text-gray-900">
+                          {mc.createdBy?.name || '-'}
+                        </div>
+                        <div className="text-gray-500 text-xs">
+                          {mc.createdBy?.email || '-'}
+                        </div>
+                      </div>
+                    </td>
                       <td className="p-3">
                         <div className="flex gap-1 items-center">
                           {/* 🔒 ICON STATUS LOCK */}

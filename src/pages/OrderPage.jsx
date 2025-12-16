@@ -299,13 +299,14 @@ export default function OrderPage() {
                   <th className="p-3 font-semibold">Qty</th>
                   <th className="p-3 font-semibold">Total</th>
                   <th className="p-3 font-semibold">Status</th>
+                  <th className="p-3 font-semibold">Dibuat Oleh</th>
                   <th className="p-3 font-semibold">Action</th>
                 </tr>
               </thead>
               <tbody>
                 {orders.length === 0 && !loading ? (
                   <tr>
-                    <td colSpan="9" className="p-4 text-center text-gray-500">
+                    <td colSpan="11" className="p-4 text-center text-gray-500">
                       Belum ada data Order
                     </td>
                   </tr>
@@ -330,6 +331,16 @@ export default function OrderPage() {
                         >
                           {order.status || 'pending'}
                         </span>
+                      </td>
+                      <td className="p-3">
+                        <div className="text-sm">
+                          <div className="font-medium text-gray-900">
+                            {order.creator?.name || '-'}
+                          </div>
+                          <div className="text-gray-500 text-xs">
+                            {order.creator?.email || '-'}
+                          </div>
+                        </div>
                       </td>
                       <td className="p-3">
                         <div className="flex gap-1">

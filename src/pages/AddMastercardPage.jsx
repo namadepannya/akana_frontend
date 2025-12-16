@@ -6,7 +6,7 @@ import {
   getCustomers,
   getTypeBoxes,
   getFlutes,
-  getPaperSpecs,
+  // getPaperSpecs,
   createMastercardComplete,
   JOINT_TYPE_OPTIONS, 
   TYPE_PACKING_OPTIONS, 
@@ -195,7 +195,7 @@ const OptionalItemForm = ({
   onUpdate,
   title,
   flutes,
-  paperCombinations
+  // paperCombinations
 }) => {
   return (
     <div className="border rounded-lg p-4 bg-gray-50">
