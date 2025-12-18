@@ -106,3 +106,31 @@ export async function uploadBuktiPenerimaan(token, orderId, file) {
   if (!res.ok) throw new Error("Gagal upload bukti");
   return res.json();
 }
+
+// Get monthly statistics
+export async function getMonthlyStats(token, year) {
+  const res = await fetch(`${API_BASE}/orders/stats/monthly?year=${year}`, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!res.ok) throw new Error("Gagal mendapatkan statistik bulanan");
+  return res.json();
+}
+
+// Get yearly statistics
+export async function getYearlyStats(token) {
+  const res = await fetch(`${API_BASE}/orders/stats/yearly`, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!res.ok) throw new Error("Gagal mendapatkan statistik tahunan");
+  return res.json();
+}

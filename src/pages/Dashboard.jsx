@@ -1,12 +1,19 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { getOrdersCount } from "../services/orderServices";
+import { getOrdersCount, getMonthlyStats, getYearlyStats } from "../services/orderServices";
 import { getMastercardsCount } from "../services/mastercardServices";
+import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
 export default function Dashboard() {
   const navigate = useNavigate();
   const [stats, setStats] = useState({ orders: 0, mastercards: 0 });
+  const [monthlyData, setMonthlyData] = useState([]);
+  const [yearlyData, setYearlyData] = useState([]);
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [loading, setLoading] = useState(true);
+  const [chartView, setChartView] = useState('monthly'); // 'monthly' or 'yearly'
+
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Oct', 'Nov', 'Des'];
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -17,15 +24,25 @@ export default function Dashboard() {
 
     async function fetchStats() {
       try {
-        const [ordersData, mastercardsData] = await Promise.all([
+        const [ordersData, mastercardsData, monthly, yearly] = await Promise.all([
           getOrdersCount(token),
-          getMastercardsCount(token)
+          getMastercardsCount(token),
+          getMonthlyStats(token, selectedYear),
+          getYearlyStats(token)
         ]);
         
         setStats({
           orders: ordersData.count || 0,
           mastercards: mastercardsData.count || 0
         });
+
+        // Format monthly data with month names
+        const formattedMonthly = monthly.data.map(item => ({
+          ...item,
+          monthName: monthNames[item.month - 1]
+        }));
+        setMonthlyData(formattedMonthly);
+        setYearlyData(yearly.data);
       } catch (error) {
         console.error("Error fetching stats:", error);
       } finally {
@@ -34,11 +51,34 @@ export default function Dashboard() {
     }
 
     fetchStats();
-  }, [navigate]);
+  }, [navigate, selectedYear]);
 
   const handleLogout = () => {
     localStorage.removeItem("token");
     navigate("/");
+  };
+
+  const handleYearChange = async (year) => {
+    setSelectedYear(year);
+    const token = localStorage.getItem("token");
+    try {
+      const monthly = await getMonthlyStats(token, year);
+      const formattedMonthly = monthly.data.map(item => ({
+        ...item,
+        monthName: monthNames[item.month - 1]
+      }));
+      setMonthlyData(formattedMonthly);
+    } catch (error) {
+      console.error("Error fetching monthly stats:", error);
+    }
+  };
+
+  const formatCurrency = (value) => {
+    return new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency: 'IDR',
+      minimumFractionDigits: 0,
+    }).format(value);
   };
 
   if (loading) {
@@ -151,7 +191,7 @@ export default function Dashboard() {
               <h3 className="text-gray-900 text-lg font-semibold mb-4">Quick Actions</h3>
               <div className="space-y-2">
                 <button 
-                  onClick={() => navigate('/orders/add')}
+                  onClick={() => navigate('/orders/new')}
                   className="w-full text-left px-4 py-3 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg transition-colors duration-150 flex items-center gap-3"
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -160,7 +200,7 @@ export default function Dashboard() {
                   Buat Order Baru
                 </button>
                 <button 
-                  onClick={() => navigate('/mastercards/add')}
+                  onClick={() => navigate('/mastercards/new')}
                   className="w-full text-left px-4 py-3 bg-green-50 hover:bg-green-100 text-green-700 rounded-lg transition-colors duration-150 flex items-center gap-3"
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -173,9 +213,91 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Info Cards */}
+        {/* Charts Section */}
+        <div className="bg-white rounded-xl shadow-lg p-6 mb-8">
+          <div className="flex justify-between items-center mb-6">
+            <h3 className="text-xl font-bold text-gray-900">Statistik Order</h3>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setChartView('monthly')}
+                className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                  chartView === 'monthly'
+                    ? 'bg-blue-500 text-white'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                Bulanan
+              </button>
+              <button
+                onClick={() => setChartView('yearly')}
+                className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                  chartView === 'yearly'
+                    ? 'bg-blue-500 text-white'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                Tahunan
+              </button>
+            </div>
+          </div>
+
+          {/* Monthly Chart */}
+          {chartView === 'monthly' && (
+            <>
+              <div className="mb-4 flex items-center gap-2">
+                <label className="text-sm font-medium text-gray-700">Tahun:</label>
+                <select
+                  value={selectedYear}
+                  onChange={(e) => handleYearChange(parseInt(e.target.value))}
+                  className="border rounded px-3 py-1"
+                >
+                  {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i).map(year => (
+                    <option key={year} value={year}>{year}</option>  // ✅ BENAR
+                  ))}
+                </select>
+              </div>
+              <ResponsiveContainer width="100%" height={400}>
+                <LineChart data={monthlyData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="monthName" />
+                  <YAxis />
+                  <Tooltip 
+                    formatter={(value, name) => {
+                      if (name === 'total_revenue') return [formatCurrency(value), 'Total Revenue'];
+                      return [value, 'Total Orders'];
+                    }}
+                  />
+                  <Legend />
+                  <Line type="monotone" dataKey="total_orders" stroke="#3b82f6" name="Total Orders" strokeWidth={2} />
+                  <Line type="monotone" dataKey="total_revenue" stroke="#10b981" name="Total Revenue" strokeWidth={2} />
+                </LineChart>
+              </ResponsiveContainer>
+            </>
+          )}
+
+          {/* Yearly Chart */}
+          {chartView === 'yearly' && (
+            <ResponsiveContainer width="100%" height={400}>
+              <BarChart data={yearlyData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="year" />
+                <YAxis />
+                <Tooltip 
+                  formatter={(value, name) => {
+                    if (name === 'total_revenue') return [formatCurrency(value), 'Total Revenue'];
+                    return [value, 'Total Orders'];
+                  }}
+                />
+                <Legend />
+                <Bar dataKey="total_orders" fill="#3b82f6" name="Total Orders" />
+                <Bar dataKey="total_revenue" fill="#10b981" name="Total Revenue" />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+
+        {/* System Info */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* System Info */}
           <div className="bg-white rounded-xl shadow-lg p-6">
             <h3 className="text-gray-900 text-lg font-semibold mb-4 flex items-center gap-2">
               <svg className="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -205,7 +327,6 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* Recent Activity - Optional */}
           <div className="bg-white rounded-xl shadow-lg p-6">
             <h3 className="text-gray-900 text-lg font-semibold mb-4 flex items-center gap-2">
               <svg className="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">

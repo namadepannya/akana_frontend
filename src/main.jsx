@@ -9,7 +9,6 @@ createRoot(document.getElementById('root')).render(
   </StrictMode>,
 )
 
-src/main.jsx
 
 // import { StrictMode } from 'react'
 // import { createRoot } from 'react-dom/client'
