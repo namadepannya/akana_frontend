@@ -5,8 +5,7 @@ import Dashboard from "./pages/Dashboard";
 import MastercardPage from "./pages/MastercardPage";
 import AddMastercardPage from "./pages/AddMastercardPage";
 import CloneMastercardPage from "./pages/CloneMastercardPage";
- // ✅ Import Print Page
-import PrintMCBoxPage from "./pages/PrintMCBoxPage"; // ✅ Import Print MC Box Page
+import PrintMCBoxPage from "./pages/PrintMCBoxPage"; 
 import TypeBoxPage from "./pages/TypeBoxPage";
 import Login from "./pages/login";
 import PaperSpecPage from "./pages/PaperSpecPage";
@@ -19,6 +18,9 @@ import EditFlutePage from "./pages/EditFlutePage";
 import UsersPage from "./pages/UserPage";
 import OrderPage from "./pages/OrderPage";
 import AddOrderPage from "./pages/AddOrderPage";
+import { ThemeProvider } from './contexts/ThemeContext';
+import SettingsPage from './pages/SettingsPage';
+
 
 function AppLayout() {
   const location = useLocation();
@@ -31,7 +33,7 @@ function AppLayout() {
       {/* Sidebar hanya muncul kalau bukan di login */}
       {!isLoginPage && <Sidebar />}
 
-      <main className="flex-1 bg-gray-100 min-h-screen">
+      <main className="flex-1 bg-gray-100 dark:bg-gray-900 min-h-screen transition-colors">
         <Routes>
           <Route path="/" element={<Login />} />
           <Route path="/dashboard" element={<Dashboard />} />
@@ -57,17 +59,42 @@ function AppLayout() {
           <Route path="/flutes/add" element={<AddFlutePage />} />
           <Route path="/flutes/edit/:id" element={<EditFlutePage />} />
           <Route path="/users" element={<UsersPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
         </Routes>
       </main>
     </div>
   );
 }
 
+// function App() {
+//   return (
+//     <Router>
+//       <AppLayout />
+//     </Router>
+//   );
+// }
+
 function App() {
   return (
-    <Router>
-      <AppLayout />
-    </Router>
+    <ThemeProvider>  {/* Wrap semua */}
+      <Router>
+        <AppLayout>
+        <Routes>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/orders" element={<OrderPage />} />
+            <Route path="/mastercards" element={<MastercardPage />} />
+            <Route path="/mastercards/add" element={<AddMastercardPage />} />
+            <Route path="/mastercards/clone/:nomc" element={<CloneMastercardPage />} />
+            <Route path="/customers" element={<CustomerListPage />} />
+            <Route path="/typebox" element={<TypeBoxPage />} />
+            <Route path="/flutes" element={<FlutePage />} />
+            <Route path="/users" element={<UsersPage />} />
+            <Route path="/print" element={<PrintMCBoxPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+        </Routes>
+        </AppLayout>
+      </Router>
+    </ThemeProvider>
   );
 }
 

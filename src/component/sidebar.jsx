@@ -74,7 +74,7 @@ const Sidebar = () => {
   }, [API_BASE]);
 
   return (
-    <div className="no-print h-screen w-60 bg-[#F7F2EB] text-[#6B4F36] flex flex-col justify-between shadow-lg">
+    <div className="no-print h-screen w-60 bg-[#F7F2EB] dark:bg-gray-800 text-[#6B4F36] dark:text-gray-200 flex flex-col justify-between shadow-lg transition-colors">
       {/* Logo / Title */}
       <div className="p-4 text-xl font-bold text-center border-b border-gray-300">
         Akana
@@ -194,12 +194,12 @@ const Sidebar = () => {
       </nav>
 
       {/* Bottom Section */}
-      <div className="p-3 border-t border-gray-300 space-y-3">
+      <div className="p-3 border-t border-gray-300 dark:border-gray-700 space-y-3 transition-colors">
         <NavLink
           to="/settings"
           className={({ isActive }) =>
             `flex items-center gap-2 p-2 rounded-lg transition-colors
-             ${isActive ? "bg-[#6B4F36] text-white" : "hover:bg-[#6B4F36] hover:text-white"}`
+             ${isActive ? "bg-[#6B4F36] dark:bg-blue-600 text-white" : "hover:bg-[#6B4F36] dark:hover:bg-blue-600 hover:text-white"}`
           }
         >
           <Settings size={20} />
