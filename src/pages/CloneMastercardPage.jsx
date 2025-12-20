@@ -194,7 +194,8 @@ export default function CloneMastercardPage() {
     warna_2: '',
     warna_3: '',
     warna_4: '',
-    pcs_per_ikat: ""
+    pcs_per_ikat: "",
+    notes: ""
   });
 
   const [layers, setLayers] = useState([]);
@@ -381,15 +382,15 @@ export default function CloneMastercardPage() {
     e.preventDefault();
     
     try {
-      // ✅ PERUBAHAN: Tidak perlu validasi NoMC manual karena sudah auto-generated
-      if (!form.customer_id || !form.nama_barang) {
-        alert("Customer dan Nama Barang wajib diisi!");
+      
+      if (!form.customer_id || !form.nama_barang || !form.notes) {
+        alert("Customer, Nama Barang, dan Notes wajib diisi!");
         return;
       }
 
       // Siapkan payload clone
       const clonePayload = {
-        // ✅ TIDAK PERLU kirim nomc, backend akan generate otomatis
+        
         mastercard: {
           customer_id: parseInt(form.customer_id),
           nama_barang: form.nama_barang,
@@ -410,6 +411,7 @@ export default function CloneMastercardPage() {
           warna_3: form.warna_3 || null,
           warna_4: form.warna_4 || null
         },
+        notes: form.notes,
         layers: layers.filter(item => item.ukuran || item.qty).map(item => ({
           ukuran: parseInt(item.ukuran) || 0,
           qty: parseInt(item.qty) || 0,
@@ -524,6 +526,24 @@ export default function CloneMastercardPage() {
               required
               className="border p-2 rounded w-full"
             />
+          </div>
+
+            <div>
+            <label className="block font-medium">
+              Alasan Clone (Notes) <span className="text-red-500">*</span>
+            </label>
+            <textarea
+              name="notes"
+              value={form.notes}
+              onChange={handleChange}
+              required
+              rows="3"
+              placeholder="Contoh: Revisi ukuran kardus karena perubahan spek produk customer"
+              className="border p-2 rounded w-full"
+            />
+            <p className="text-xs text-gray-500 mt-1">
+              Jelaskan mengapa mastercard ini perlu di-clone (wajib diisi)
+            </p>
           </div>
 
           {/* Type Box */}

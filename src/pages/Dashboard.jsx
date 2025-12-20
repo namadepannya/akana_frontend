@@ -86,7 +86,7 @@ export default function Dashboard() {
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
         <div className="text-center">
           <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-          <p className="mt-4 text-gray-600">Loading dashboard...</p>
+          <p className="mt-4 text-gray-600 dark:text-gray-400">Loading dashboard...</p>
         </div>
       </div>
     );
@@ -95,11 +95,11 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
       {/* Header */}
-      <div className="bg-white shadow">
+      <div className="bg-white dark:bg-gray-800 shadow">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-6">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
+              <h1 className="text-3xl font-bold text-gray-900 dark:text-white0">Dashboard</h1>
               <p className="mt-1 text-sm text-gray-500">
                 Selamat datang kembali! Ini ringkasan sistem Anda.
               </p>
@@ -186,9 +186,9 @@ export default function Dashboard() {
           </div>
 
           {/* Quick Actions Card */}
-          <div className="bg-white rounded-xl shadow-lg overflow-hidden">
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg overflow-hidden">
             <div className="p-6">
-              <h3 className="text-gray-900 text-lg font-semibold mb-4">Quick Actions</h3>
+              <h3 className="text-gray-900 dark:text-white0 text-lg font-semibold mb-4">Quick Actions</h3>
               <div className="space-y-2">
                 <button 
                   onClick={() => navigate('/orders/new')}
@@ -214,16 +214,16 @@ export default function Dashboard() {
         </div>
 
         {/* Charts Section */}
-        <div className="bg-white rounded-xl shadow-lg p-6 mb-8">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 mb-8">
           <div className="flex justify-between items-center mb-6">
-            <h3 className="text-xl font-bold text-gray-900">Statistik Order</h3>
+            <h3 className="text-xl font-bold text-gray-900 dark:text-white0">Statistik Order</h3>
             <div className="flex gap-2">
               <button
                 onClick={() => setChartView('monthly')}
                 className={`px-4 py-2 rounded-lg font-medium transition-colors ${
                   chartView === 'monthly'
                     ? 'bg-blue-500 text-white'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    : 'bg-gray-100 dark:bg-gray-900 text-gray-700 hover:bg-gray-200'
                 }`}
               >
                 Bulanan
@@ -233,7 +233,7 @@ export default function Dashboard() {
                 className={`px-4 py-2 rounded-lg font-medium transition-colors ${
                   chartView === 'yearly'
                     ? 'bg-blue-500 text-white'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    : 'bg-gray-100 dark:bg-gray-900 text-gray-700 hover:bg-gray-200'
                 }`}
               >
                 Tahunan
@@ -298,38 +298,38 @@ export default function Dashboard() {
 
         {/* System Info */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white rounded-xl shadow-lg p-6">
-            <h3 className="text-gray-900 text-lg font-semibold mb-4 flex items-center gap-2">
-              <svg className="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
+            <h3 className="text-gray-900 dark:text-white0 text-lg font-semibold mb-4 flex items-center gap-2">
+              <svg className="w-6 h-6 text-gray-600 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
               Informasi Sistem
             </h3>
             <div className="space-y-3">
-              <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                <span className="text-gray-600">Status Sistem</span>
+              <div className="flex justify-between items-center py-2 border-b border-gray-200 dark:border-gray-700">
+                <span className="text-gray-600 dark:text-gray-400">Status Sistem</span>
                 <span className="px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm font-medium">
                   Online
                 </span>
               </div>
-              <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                <span className="text-gray-600">Database</span>
+              <div className="flex justify-between items-center py-2 border-b border-gray-200 dark:border-gray-700">
+                <span className="text-gray-600 dark:text-gray-400">Database</span>
                 <span className="px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm font-medium">
                   Connected
                 </span>
               </div>
               <div className="flex justify-between items-center py-2">
-                <span className="text-gray-600">Last Update</span>
-                <span className="text-gray-900 font-medium">
+                <span className="text-gray-600 dark:text-gray-400">Last Update</span>
+                <span className="text-gray-900 dark:text-white0 font-medium">
                   {new Date().toLocaleDateString('id-ID')}
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="bg-white rounded-xl shadow-lg p-6">
-            <h3 className="text-gray-900 text-lg font-semibold mb-4 flex items-center gap-2">
-              <svg className="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="bg-white dark:bg-gray-800 dark:bg-gray-800 rounded-xl shadow-lg p-6">
+            <h3 className="text-gray-900 dark:text-white0 text-lg font-semibold mb-4 flex items-center gap-2">
+              <svg className="w-6 h-6 text-gray-600 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
               Ringkasan
