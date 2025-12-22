@@ -26,7 +26,6 @@ const OptionalItemForm = ({
   title,
   flutes,
   papers,
-  isDark
 }) => {
   return (
     <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3 sm:p-4 bg-gray-50 dark:bg-gray-800/50 transition-colors">
