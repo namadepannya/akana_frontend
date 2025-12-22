@@ -191,7 +191,7 @@ export default function Dashboard() {
               <h3 className="text-gray-900 dark:text-white text-lg font-semibold mb-4">Quick Actions</h3>
               <div className="space-y-2">
                 <button 
-                  onClick={() => navigate('/orders/new')}
+                  onClick={() => navigate('/orders/add')}
                   className="w-full text-left px-4 py-3 bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded-lg transition-colors duration-150 flex items-center gap-3"
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -200,7 +200,7 @@ export default function Dashboard() {
                   Buat Order Baru
                 </button>
                 <button 
-                  onClick={() => navigate('/mastercards/new')}
+                  onClick={() => navigate('/mastercards/add')}
                   className="w-full text-left px-4 py-3 bg-green-50 dark:bg-green-900/20 hover:bg-green-100 dark:hover:bg-green-900/30 text-green-700 dark:text-green-400 rounded-lg transition-colors duration-150 flex items-center gap-3"
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
