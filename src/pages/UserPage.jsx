@@ -1,7 +1,7 @@
 // src/pages/UserPage.jsx
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { useUsers } from "../hooks/useUser"; // pastikan path & nama hook konsisten
+import { useUsers } from "../hooks/useUser";
 
 // helper simple time-ago
 function timeAgo(iso) {
@@ -128,7 +128,6 @@ export default function UserPage() {
           payload.password = formData.password;
         }
 
-        console.log("Submitting edit with payload:", payload);
         await editUser(formData.id, payload, () => fetchUsers(page, limit, search));
         alert("User berhasil diupdate!");
       } else {
@@ -139,7 +138,6 @@ export default function UserPage() {
           role: formData.role,
         };
 
-        console.log("Submitting create with payload:", payload);
         await addUser(payload, () => fetchUsers(page, limit, search));
         alert("User berhasil ditambahkan!");
       }
@@ -154,236 +152,427 @@ export default function UserPage() {
     }
   };
 
-  const contentBlurStyle = {
-    transition: "filter 200ms ease, opacity 200ms ease",
-    filter: confirmOpen ? "blur(4px) brightness(0.85)" : "none",
-    pointerEvents: confirmOpen ? "none" : "auto",
-    userSelect: confirmOpen ? "none" : "auto",
-  };
+  // Render modal delete
+  const renderDeleteModal = () => (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+      <div 
+        className="absolute inset-0 bg-black/50 dark:bg-black/70 backdrop-blur-sm" 
+        onClick={closeDeleteConfirm}
+      />
+      
+      <div className="relative bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full border border-gray-200 dark:border-gray-700 transition-colors">
+        {/* Warning Header */}
+        <div className="p-6 text-center border-b border-gray-200 dark:border-gray-700">
+          <div className="mx-auto w-16 h-16 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mb-4">
+            <svg className="w-10 h-10 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          
+          <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">Konfirmasi Hapus</h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400">Tindakan ini tidak dapat dibatalkan</p>
+        </div>
+
+        {/* Content */}
+        <div className="p-6">
+          <div className="bg-gray-50 dark:bg-gray-900/50 rounded-lg p-4 mb-6 border border-gray-200 dark:border-gray-700">
+            <p className="text-sm text-gray-700 dark:text-gray-300 mb-3">Anda yakin ingin menghapus user ini?</p>
+            <div className="space-y-2">
+              <div className="flex justify-between items-center">
+                <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">Nama:</span>
+                <span className="text-sm font-semibold text-gray-900 dark:text-white">{selected?.name || selected?.email}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex gap-3">
+            <button
+              onClick={closeDeleteConfirm}
+              disabled={deleting}
+              className="flex-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 py-2.5 px-4 rounded-lg font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors disabled:opacity-50"
+            >
+              Batal
+            </button>
+            <button
+              onClick={handleConfirmDelete}
+              disabled={deleting}
+              className="flex-1 bg-red-600 dark:bg-red-700 text-white py-2.5 px-4 rounded-lg font-medium hover:bg-red-700 dark:hover:bg-red-600 transition-colors disabled:opacity-50"
+            >
+              {deleting ? "Menghapus..." : "Ya, Hapus"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  // Render modal form
+  const renderFormModal = () => (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+      <div 
+        className="absolute inset-0 bg-black/50 dark:bg-black/70 backdrop-blur-sm" 
+        onClick={() => !submitting && setShowModal(false)}
+      />
+      
+      <div className="relative bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full border border-gray-200 dark:border-gray-700 transition-colors">
+        {/* Header */}
+        <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+            {isEdit ? "Edit User" : "Tambah User"}
+          </h2>
+          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+            {isEdit ? "Perbarui informasi user" : "Buat akun user baru"}
+          </p>
+        </div>
+
+        {/* Form */}
+        <div className="p-6 space-y-4">
+          <div>
+            <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Nama <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="name"
+              value={formData.name}
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 transition-colors"
+              placeholder="Masukkan nama"
+              disabled={submitting}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Email <span className="text-red-500">*</span>
+            </label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <svg className="w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <input
+                type="email"
+                id="email"
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 transition-colors"
+                placeholder="user@example.com"
+                disabled={submitting}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Password {!isEdit && <span className="text-red-500">*</span>}
+              {isEdit && <span className="text-xs text-gray-500 dark:text-gray-400 ml-2">(kosongkan jika tidak diubah)</span>}
+            </label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <svg className="w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+              </div>
+              <input
+                type="password"
+                id="password"
+                value={formData.password}
+                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 transition-colors"
+                placeholder={isEdit ? "Biarkan kosong jika tidak ingin ubah" : "Minimal 6 karakter"}
+                disabled={submitting}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="role" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Role
+            </label>
+            <select
+              id="role"
+              value={formData.role}
+              onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-colors"
+              disabled={submitting}
+            >
+              <option value="user">User</option>
+              <option value="admin">Admin</option>
+              <option value="sales">Sales</option>
+              <option value="dll">DLL</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Actions */}
+        <div className="p-6 border-t border-gray-200 dark:border-gray-700 flex gap-3">
+          <button
+            onClick={() => setShowModal(false)}
+            className="flex-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 py-2.5 px-4 rounded-lg font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors disabled:opacity-50"
+            disabled={submitting}
+          >
+            Batal
+          </button>
+          <button
+            onClick={handleSubmit}
+            className="flex-1 bg-indigo-600 dark:bg-indigo-700 hover:bg-indigo-700 dark:hover:bg-indigo-600 text-white py-2.5 px-4 rounded-lg font-medium transition-colors disabled:opacity-50"
+            disabled={submitting}
+          >
+            {submitting ? "Menyimpan..." : "Simpan"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  // Blur style untuk konten utama saat modal terbuka
+  const isAnyModalOpen = confirmOpen || showModal;
 
   return (
-    <div className="relative">
-      <div style={contentBlurStyle}>
-        <div className="p-6">
-          <div className="p-6 bg-white rounded-lg shadow">
-            <div className="flex justify-between items-center mb-4">
-              <h1 className="text-xl font-bold">User List</h1>
-              <button
-                onClick={handleAdd}
-                className="bg-orange-500 text-white px-4 py-2 rounded hover:bg-orange-600"
-              >
-                + Tambah User
-              </button>
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 transition-colors">
+      {/* Konten utama dengan blur effect saat modal terbuka */}
+      <div 
+        className="transition-all duration-300"
+        style={{
+          filter: isAnyModalOpen ? 'blur(4px)' : 'none',
+          pointerEvents: isAnyModalOpen ? 'none' : 'auto'
+        }}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden transition-colors">
+            {/* Header */}
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+                <div>
+                  <h1 className="text-2xl font-bold text-gray-900 dark:text-white">User List</h1>
+                  <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">Manajemen pengguna sistem</p>
+                </div>
+                <button
+                  onClick={handleAdd}
+                  className="bg-green-600 dark:bg-green-700 hover:bg-green-700 dark:hover:bg-green-600 text-white px-4 py-2 rounded-lg transition-colors font-medium flex items-center justify-center gap-2"
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                  </svg>
+                  Tambah User
+                </button>
+              </div>
             </div>
 
             {/* Search */}
-            <div className="mb-4">
-              <input
-                type="text"
-                placeholder="Cari nama / email..."
-                value={search}
-                onChange={(e) => {
-                  setPage(1);
-                  setSearch(e.target.value);
-                }}
-                className="border p-2 rounded w-64"
-              />
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+              <div className="relative max-w-md">
+                <svg className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <input
+                  type="text"
+                  placeholder="Cari nama / email..."
+                  value={search}
+                  onChange={(e) => {
+                    setPage(1);
+                    setSearch(e.target.value);
+                  }}
+                  className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 transition-colors"
+                />
+              </div>
             </div>
 
-            {loading ? (
-              <p>Loading...</p>
-            ) : (
-              <table className="w-full text-left border-collapse">
-                <thead className="bg-orange-200">
-                  <tr>
-                    <th className="p-2">No.</th>
-                    <th className="p-2">Nama</th>
-                    <th className="p-2">Email</th>
-                    <th className="p-2">Role</th>
-                    <th className="p-2">Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {users.length === 0 ? (
-                    <tr>
-                      <td colSpan="5" className="text-center p-4 text-gray-500">
-                        Tidak ada data
-                      </td>
-                    </tr>
-                  ) : (
-                    users.map((user, index) => (
-                      <tr key={user.id} className={index % 2 === 0 ? "bg-orange-50" : "bg-orange-100"}>
-                        <td className="p-2">{(page - 1) * limit + index + 1}</td>
+            {/* Content */}
+            <div className="p-6">
+              {loading ? (
+                <div className="text-center py-12">
+                  <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 dark:border-indigo-500 mb-4"></div>
+                  <p className="text-gray-600 dark:text-gray-400">Memuat data...</p>
+                </div>
+              ) : null}
 
-                        {/* NAME with online indicator */}
-                        <td className="p-2">
-                          <div className="flex items-center">
-                            <span
-                              title={user.online ? `Online – aktif ${timeAgo(user.last_active)}` : `Offline – terakhir aktif ${user.last_active ? timeAgo(user.last_active) : 'tidak diketahui'}`}
-                              className={`inline-block w-3 h-3 rounded-full mr-3`}
-                              style={{
-                                backgroundColor: user.online ? "#16a34a" : "#dc2626",
-                                boxShadow: user.online ? '0 0 6px rgba(16,185,129,0.25)' : 'none'
-                              }}
-                            />
-                            <span>{user.name}</span>
+              {/* Desktop Table View */}
+              <div className="hidden md:block overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
+                <table className="w-full text-left">
+                  <thead className="bg-gray-50 dark:bg-gray-700">
+                    <tr>
+                      <th className="p-3 text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">No.</th>
+                      <th className="p-3 text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Nama</th>
+                      <th className="p-3 text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Email</th>
+                      <th className="p-3 text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Role</th>
+                      <th className="p-3 text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                    {users.length === 0 && !loading ? (
+                      <tr>
+                        <td colSpan="5" className="p-8 text-center">
+                          <div className="flex flex-col items-center gap-3">
+                            <svg className="w-12 h-12 text-gray-400 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                            </svg>
+                            <p className="text-gray-500 dark:text-gray-400 font-medium">Belum ada data User</p>
                           </div>
                         </td>
-
-                        <td className="p-2">{user.email}</td>
-                        <td className="p-2">{user.role}</td>
-                        <td className="p-2">
-                          <button onClick={() => handleEdit(user)} className="text-orange-500 mr-2">✏️</button>
-                          <button onClick={() => openDeleteConfirm(user)} className="text-red-500">🗑️</button>
-                        </td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            )}
+                    ) : (
+                      users.map((user, index) => (
+                        <tr key={user.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                          <td className="p-3 text-sm text-gray-700 dark:text-gray-300">{(page - 1) * limit + index + 1}</td>
+                          <td className="p-3">
+                            <div className="flex items-center gap-3">
+                              <span
+                                title={user.online ? `Online — aktif ${timeAgo(user.last_active)}` : `Offline — terakhir aktif ${user.last_active ? timeAgo(user.last_active) : 'tidak diketahui'}`}
+                                className={`inline-block w-2.5 h-2.5 rounded-full flex-shrink-0 ${
+                                  user.online 
+                                    ? 'bg-green-500 dark:bg-green-400 shadow-[0_0_6px_rgba(34,197,94,0.5)]' 
+                                    : 'bg-gray-400 dark:bg-gray-600'
+                                }`}
+                              />
+                              <span className="text-sm font-medium text-gray-900 dark:text-white">{user.name}</span>
+                            </div>
+                          </td>
+                          <td className="p-3 text-sm text-gray-700 dark:text-gray-300">{user.email}</td>
+                          <td className="p-3">
+                            <span className={`px-2 py-1 rounded text-xs font-medium ${
+                              user.role === 'admin' 
+                                ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400'
+                                : user.role === 'sales'
+                                ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'
+                                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
+                            }`}>
+                              {user.role}
+                            </span>
+                          </td>
+                          <td className="p-3">
+                            <div className="flex gap-1">
+                              <button
+                                onClick={() => handleEdit(user)}
+                                className="p-1.5 text-yellow-600 dark:text-yellow-400 hover:bg-yellow-100 dark:hover:bg-yellow-900/30 rounded transition-colors"
+                                title="Edit"
+                              >
+                                ✏️
+                              </button>
+                              <button
+                                onClick={() => openDeleteConfirm(user)}
+                                className="p-1.5 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30 rounded transition-colors"
+                                title="Hapus"
+                              >
+                                🗑️
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
 
-            {/* Pagination */}
-            <div className="mt-4 flex justify-between items-center">
-              <span>
-                Halaman {pagination.currentPage} dari {pagination.totalPages}
-              </span>
-              <div className="flex gap-2">
-                <button
-                  disabled={page <= 1}
-                  onClick={() => setPage(page - 1)}
-                  className="px-3 py-1 bg-gray-200 rounded disabled:opacity-50"
-                >
-                  Prev
-                </button>
-                <button
-                  disabled={page >= pagination.totalPages}
-                  onClick={() => setPage(page + 1)}
-                  className="px-3 py-1 bg-gray-200 rounded disabled:opacity-50"
-                >
-                  Next
-                </button>
+              {/* Mobile/Tablet Card View */}
+              <div className="md:hidden space-y-4">
+                {users.length === 0 && !loading ? (
+                  <div className="bg-white dark:bg-gray-800 rounded-lg p-8 text-center border border-gray-200 dark:border-gray-700">
+                    <svg className="w-12 h-12 text-gray-400 dark:text-gray-600 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                    </svg>
+                    <p className="text-gray-500 dark:text-gray-400 font-medium">Belum ada data User</p>
+                  </div>
+                ) : (
+                  users.map((user, index) => (
+                    <div key={user.id} className="bg-white dark:bg-gray-800 rounded-lg shadow border border-gray-200 dark:border-gray-700 overflow-hidden transition-colors">
+                      {/* Card Header */}
+                      <div className="bg-gray-50 dark:bg-gray-700 p-4 border-b border-gray-200 dark:border-gray-600">
+                        <div className="flex justify-between items-start mb-2">
+                          <span className="text-xs font-medium text-gray-500 dark:text-gray-400">#{(page - 1) * limit + index + 1}</span>
+                          <span className={`px-2 py-1 rounded text-xs font-medium ${
+                            user.role === 'admin' 
+                              ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400'
+                              : user.role === 'sales'
+                              ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'
+                              : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
+                          }`}>
+                            {user.role}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span
+                            title={user.online ? `Online — aktif ${timeAgo(user.last_active)}` : `Offline — terakhir aktif ${user.last_active ? timeAgo(user.last_active) : 'tidak diketahui'}`}
+                            className={`inline-block w-2.5 h-2.5 rounded-full flex-shrink-0 ${
+                              user.online 
+                                ? 'bg-green-500 dark:bg-green-400 shadow-[0_0_6px_rgba(34,197,94,0.5)]' 
+                                : 'bg-gray-400 dark:bg-gray-600'
+                            }`}
+                          />
+                          <div className="text-base font-semibold text-gray-900 dark:text-white">{user.name}</div>
+                        </div>
+                      </div>
+
+                      {/* Card Body */}
+                      <div className="p-4 space-y-3">
+                        <div className="flex items-center gap-2">
+                          <svg className="w-4 h-4 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                          </svg>
+                          <p className="text-sm text-gray-700 dark:text-gray-300">{user.email}</p>
+                        </div>
+                      </div>
+
+                      {/* Card Actions */}
+                      <div className="p-4 bg-gray-50 dark:bg-gray-700 border-t border-gray-200 dark:border-gray-600">
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            onClick={() => handleEdit(user)}
+                            className="bg-yellow-600 dark:bg-yellow-700 hover:bg-yellow-700 dark:hover:bg-yellow-600 text-white py-2 px-3 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-1"
+                          >
+                            ✏️ Edit
+                          </button>
+                          <button
+                            onClick={() => openDeleteConfirm(user)}
+                            className="bg-red-600 dark:bg-red-700 hover:bg-red-700 dark:hover:bg-red-600 text-white py-2 px-3 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-1"
+                          >
+                            🗑️ Hapus
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Pagination */}
+              <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mt-6">
+                <span className="text-sm text-gray-600 dark:text-gray-400">
+                  Halaman {pagination.currentPage} dari {pagination.totalPages}
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    disabled={page <= 1}
+                    onClick={() => setPage(page - 1)}
+                    className="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors font-medium"
+                  >
+                    Prev
+                  </button>
+                  <span className="px-4 py-2 bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400 rounded-lg font-medium">
+                    {page} / {pagination.totalPages}
+                  </span>
+                  <button
+                    disabled={page >= pagination.totalPages}
+                    onClick={() => setPage(page + 1)}
+                    className="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors font-medium"
+                  >
+                    Next
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-
-          {/* Modal add/edit */}
-          {showModal && (
-            <div className="fixed inset-0 bg-black bg-opacity-20 flex items-center justify-center z-40">
-              <div className="bg-white p-6 rounded-lg w-96 shadow-lg">
-                <h2 className="text-lg font-bold mb-4">
-                  {isEdit ? "Edit User" : "Tambah User"}
-                </h2>
-
-                <div className="mb-3">
-                  <label className="block text-sm font-medium">
-                    Nama <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full border p-2 rounded mt-1"
-                    placeholder="Masukkan nama"
-                    disabled={submitting}
-                  />
-                </div>
-
-                <div className="mb-3">
-                  <label className="block text-sm font-medium">
-                    Email <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full border p-2 rounded mt-1"
-                    placeholder="user@example.com"
-                    disabled={submitting}
-                  />
-                </div>
-
-                <div className="mb-3">
-                  <label className="block text-sm font-medium">
-                    Password {!isEdit && <span className="text-red-500">*</span>}
-                    {isEdit && <span className="text-gray-500 text-xs">(kosongkan jika tidak diubah)</span>}
-                  </label>
-                  <input
-                    type="password"
-                    value={formData.password}
-                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    className="w-full border p-2 rounded mt-1"
-                    placeholder={isEdit ? "Biarkan kosong jika tidak ingin ubah" : "Minimal 6 karakter"}
-                    disabled={submitting}
-                  />
-                </div>
-
-                <div className="mb-3">
-                  <label className="block text-sm font-medium">Role</label>
-                  <select
-                    value={formData.role}
-                    onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                    className="w-full border p-2 rounded mt-1"
-                    disabled={submitting}
-                  >
-                    <option value="user">User</option>
-                    <option value="admin">Admin</option>
-                    <option value="sales">Sales</option>
-                    <option value="dll">DLL</option>
-                  </select>
-                </div>
-
-                <div className="flex justify-end gap-2 mt-6">
-                  <button
-                    onClick={() => setShowModal(false)}
-                    className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
-                    disabled={submitting}
-                  >
-                    Batal
-                  </button>
-                  <button
-                    onClick={handleSubmit}
-                    className="px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600 disabled:opacity-50"
-                    disabled={submitting}
-                  >
-                    {submitting ? "Menyimpan..." : "Simpan"}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       </div>
 
-      {/* CONFIRM DELETE MODAL */}
-      {confirmOpen && selected && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true">
-          <div className="absolute inset-0 bg-black opacity-30" onClick={closeDeleteConfirm} />
-          <div className="relative bg-white rounded-lg shadow-lg w-96 p-5 z-10">
-            <h3 className="text-lg font-semibold mb-2">Hapus User yang dipilih?</h3>
-            <p className="text-sm text-gray-600 mb-4">
-              User dengan nama <span className="font-medium">"{selected.name || selected.email}"</span> akan dihapus secara permanen.
-            </p>
+      {/* Modal Form Add/Edit */}
+      {showModal && renderFormModal()}
 
-            <div className="flex justify-end gap-3">
-              <button
-                onClick={closeDeleteConfirm}
-                className="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300"
-                disabled={deleting}
-              >
-                Batal
-              </button>
-              <button
-                onClick={handleConfirmDelete}
-                className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
-                disabled={deleting}
-              >
-                {deleting ? "Menghapus..." : "Hapus"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Modal Konfirmasi Hapus */}
+      {confirmOpen && selected && renderDeleteModal()}
     </div>
   );
 }
