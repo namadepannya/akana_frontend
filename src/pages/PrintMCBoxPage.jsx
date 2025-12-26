@@ -1,268 +1,182 @@
-// src/pages/PrintMCBoxPage.jsx
+// src/pages/PrintMCBoxPage.jsx - MAXIMIZED F4 LANDSCAPE (330mm x 210mm)
+// Memaksimalkan seluruh ruang kertas F4
 import { useState, useEffect } from "react";
 import { getOrders } from "../services/orderServices";
 import { calculateCardboardMetrics } from "../utils/cardboardCalculations";
-import "./PrintMCBox.css";
+import html2pdf from 'html2pdf.js';
 
-// -----------------------------------------------------------------
-// Helper 1: Celah Lipat
-// -----------------------------------------------------------------
-const FoldGap = ({ heightClass, isBody = false, label = null }) => {
-  return (
-    <div className={`${heightClass} w-3 relative`}>
-      {/* Garis lipat putus-putus - hanya muncul di body */}
-      {isBody && (
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 h-full w-px border-l border-dashed border-gray-600" />
-      )}
-      {/* Label jika ada */}
-      {label && (
-        <span 
-          className="absolute top-1/2 left-1/2 text-xs text-gray-600 bg-white px-1"
-          style={{ 
-            transform: 'translate(-50%, -50%)',
-            writingMode: 'vertical-rl',
-            zIndex: 20
-          }}
-        >
-          {label}
-        </span>
-      )}
-    </div>
-  );
-};
-
-// -----------------------------------------------------------------
-// Helper 2: Garis Dimensi
-// -----------------------------------------------------------------
-const DimensionLine = ({ text, direction, className }) => {
-  const isVertical = direction === "vertical";
-  
-  const textClass = isVertical 
-    ? "absolute -left-1 -translate-x-full pr-2 top-1/2 -translate-y-1/2" 
-    : "absolute -top-3 -translate-y-full left-1/2 -translate-x-1/2 pb-2";
-  
-  const label = (text === "Tinggi (T)" || text === "Lebar Sheet Pola" || text.includes("Tinggi") || text.includes("Lebar Sheet")) ? (
-    <span style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>{text}</span>
-  ) : (
-    <span>{text}</span>
-  );
-
-  return (
-    <div className={`absolute ${className} flex items-center justify-center`}>
-      {/* Garis Utama */}
-      <div className={isVertical ? "w-px h-full bg-black" : "h-px w-full bg-black"} />
-      {/* Topi Awal (T-line) */}
-      <div className={`absolute ${isVertical ? "top-0 h-px w-3" : "left-0 w-px h-3"} bg-black`} />
-      {/* Topi Akhir (T-line) */}
-      <div className={`absolute ${isVertical ? "bottom-0 h-px w-3" : "right-0 w-px h-3"} bg-black`} />
-      {/* Teks Label */}
-      <span className={`${textClass} text-sm text-black font-medium`}>
-        {label}
-      </span>
-    </div>
-  );
-};
-
-// -----------------------------------------------------------------
-// Komponen Box Diagram V3
-// -----------------------------------------------------------------
-// -----------------------------------------------------------------
-// Komponen Box Diagram V3 - FULLY CORRECTED VERSION
-// Menampilkan nilai HASIL KALKULASI dari metrics
-// -----------------------------------------------------------------
-const BoxDiagramV3 = ({ panjang = 0, lebar = 0, tinggi = 0, metrics = null }) => {
-  // Variabel Ukuran Visual (untuk styling saja)
-  const wP = "w-48"; // Lebar Panel Panjang (P)
-  const wL = "w-32"; // Lebar Panel Lebar (L)
-  const hT = "h-64"; // Tinggi Panel (T)
-  const hFlap = "h-24"; // Tinggi Flap
-  const wJoint = "w-12"; // Lebar panel sambungan (Joint)
-
-  // ✅ SHEET POLA: Gunakan metrics jika tersedia
-  const panjangSheetPola = metrics?.panjangSheetPola || ((panjang * 2) + (lebar * 2));
-  const lebarSheetPola = metrics?.lebarSheetPola || (tinggi + lebar);
-  
-  // ✅ DISPLAY VALUES: Gunakan nilai kalkulasi dari metrics
-  const displayP1 = metrics?.p1 || panjang;
-  const displayL1 = metrics?.l1 || lebar;
-  const displayP2 = metrics?.p2 || panjang;
-  const displayL2 = metrics?.l2 || lebar;
-  const displayFlap = metrics?.titikPotong1 || Math.round(lebar / 2);
+// ═══════════════════════════════════════════════════════════════
+// BOX DIAGRAM - LARGER VERSION
+// ═══════════════════════════════════════════════════════════════
+const BoxDiagram = ({ metrics = null }) => {
+  const displayP1 = metrics?.p1 || 0;
+  const displayL1 = metrics?.l1 || 0;
+  const displayP2 = metrics?.p2 || 0;
+  const displayL2 = metrics?.l2 || 0;
   const displayJoint = metrics?.joint || 0;
+  const panjangSheetPola = metrics?.panjangSheetPola || 0;
+  const lebarSheetPola = metrics?.lebarSheetPola || 0;
+  const titikPotong = metrics?.titikPotong1 || 0;
+
+  const cellStyle = (w, h, borders, bg = '#ffffff') => ({
+    width: w, height: h,
+    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: bg,
+    borderTop: borders.includes('t') ? '2px solid #000' : 'none',
+    borderBottom: borders.includes('b') ? '2px solid #000' : 'none',
+    borderLeft: borders.includes('l') ? '2px solid #000' : 'none',
+    borderRight: borders.includes('r') ? '2px solid #000' : 'none',
+  });
+
+  const gapStyle = (h) => ({ width: '14px', height: h, position: 'relative' });
+  const dashedLine = { position: 'absolute', left: '50%', top: 0, bottom: 0, width: '1px', borderLeft: '2px dashed #666' };
 
   return (
-    <div className="p-20 bg-white flex justify-center text-black">
-      <div className="relative">
-        {/* === SKETSA DIE-CUT === */}
-        <div className="inline-flex flex-col">
-          {/* BAGIAN 1: FLAP ATAS */}
-          <div className="flex relative">
-            <div className={`${wJoint}`} />
-            <FoldGap heightClass={hFlap} isBody={false} />
-            {/* Flap Atas 1 - P1 (kosong) */}
-            <div className={`${wP} ${hFlap} border-t border-l border-r border-black flex items-center justify-center`}>
-              <span className="text-xs text-gray-400"></span>
-            </div>
-            <FoldGap heightClass={hFlap} isBody={false} />
-            {/* Flap Atas 2 - L1 (kosong) */}
-            <div className={`${wL} ${hFlap} border-t border-l border-r border-black flex items-center justify-center`}>
-              <span className="text-xs text-gray-400"></span>
-            </div>
-            <FoldGap heightClass={hFlap} isBody={false} />
-            {/* Flap Atas 3 - P2 (kosong) */}
-            <div className={`${wP} ${hFlap} border-t border-l border-r border-black flex items-center justify-center`}>
-              <span className="text-xs text-gray-400"></span>
-            </div>
-            <FoldGap heightClass={hFlap} isBody={false} />
-            {/* Flap Atas 4 - L2 (kosong) */}
-            <div className={`${wL} ${hFlap} border-t border-l border-r border-black flex items-center justify-center`}>
-              <span className="text-xs text-gray-400"></span>
-            </div>
-            {/* Garis putus-putus titik potong 1 */}
-            <div className="absolute bottom-0 left-[calc(3rem+0.75rem)] right-0 h-px border-b border-dashed border-gray-600" />
-            <span className="absolute bottom-0 right-9 -translate-y-1/2 bg-white px-2 text-xs text-gray-600">
-              titik potong 1: {metrics?.titikPotong1 || displayFlap}mm
-            </span>
+    <div style={{ backgroundColor: '#fff' }}>
+      <div style={{ textAlign: 'center', fontWeight: 'bold', fontSize: '12px', padding: '4px', borderBottom: '2px solid #000', backgroundColor: '#f0f0f0' }}>
+        DIAGRAM KOTAK (SHEET POLA)
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'center', padding: '10px 0' }}>
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          {/* Flap Atas */}
+          <div style={{ display: 'flex', alignItems: 'flex-end' }}>
+            <div style={{ width: '45px', height: '50px' }}></div>
+            <div style={gapStyle('50px')}></div>
+            <div style={cellStyle('120px', '50px', 'tlr')}></div>
+            <div style={gapStyle('50px')}></div>
+            <div style={cellStyle('80px', '50px', 'tlr')}></div>
+            <div style={gapStyle('50px')}></div>
+            <div style={cellStyle('120px', '50px', 'tlr')}></div>
+            <div style={gapStyle('50px')}></div>
+            <div style={cellStyle('80px', '50px', 'tlr')}></div>
           </div>
-
-          {/* BAGIAN 2: PANEL UTAMA (BODY) */}
-          <div className="flex">
-            {/* Panel Joint */}
-            <div className={`${wJoint} ${hT} border-l border-t border-b border-black relative flex items-center justify-center`}>
-              <span className="text-gray-500 font-bold text-sm" style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>
-                Joint
-              </span>
+          {/* Body */}
+          <div style={{ display: 'flex' }}>
+            <div style={cellStyle('45px', '120px', 'tlb', '#f5f5f5')}>
+              <span style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', fontWeight: 'bold', fontSize: '10px', color: '#444' }}>Joint</span>
             </div>
-            <FoldGap heightClass={hT} isBody={true} />
-            {/* Panel P1 */}
-            <div className={`${wP} ${hT} border-t border-b border-black relative flex flex-col items-center justify-center`}>
-              <span className="text-4xl text-gray-500 font-bold">P1</span>
-              <span className="text-lg text-gray-600 mt-2">{displayP1}</span>
+            <div style={gapStyle('120px')}><div style={dashedLine}></div></div>
+            <div style={cellStyle('120px', '120px', 'tb')}>
+              <span style={{ fontSize: '26px', fontWeight: 'bold', color: '#333' }}>P1</span>
+              <span style={{ fontSize: '14px', color: '#333', marginTop: '2px' }}>{displayP1}</span>
             </div>
-            <FoldGap heightClass={hT} isBody={true} />
-            {/* Panel L1 */}
-            <div className={`${wL} ${hT} border-t border-b border-black relative flex flex-col items-center justify-center`}>
-              <span className="text-4xl text-gray-500 font-bold">L1</span>
-              <span className="text-lg text-gray-600 mt-2">{displayL1}</span>
+            <div style={gapStyle('120px')}><div style={dashedLine}></div></div>
+            <div style={cellStyle('80px', '120px', 'tb')}>
+              <span style={{ fontSize: '26px', fontWeight: 'bold', color: '#333' }}>L1</span>
+              <span style={{ fontSize: '14px', color: '#333', marginTop: '2px' }}>{displayL1}</span>
             </div>
-            <FoldGap heightClass={hT} isBody={true} />
-            {/* Panel P2 */}
-            <div className={`${wP} ${hT} border-t border-b border-black relative flex flex-col items-center justify-center`}>
-              <span className="text-4xl text-gray-500 font-bold">P2</span>
-              <span className="text-lg text-gray-600 mt-2">{displayP2}</span>
+            <div style={gapStyle('120px')}><div style={dashedLine}></div></div>
+            <div style={cellStyle('120px', '120px', 'tb')}>
+              <span style={{ fontSize: '26px', fontWeight: 'bold', color: '#333' }}>P2</span>
+              <span style={{ fontSize: '14px', color: '#333', marginTop: '2px' }}>{displayP2}</span>
             </div>
-            <FoldGap heightClass={hT} isBody={true} label={`Titik Potong 2: ${metrics?.titikPotong2 || (tinggi * 2)}`} />
-            {/* Panel L2 */}
-            <div className={`${wL} ${hT} border-t border-b border-r border-black relative flex flex-col items-center justify-center`}>
-              <span className="text-4xl text-gray-500 font-bold">L2</span>
-              <span className="text-lg text-gray-600 mt-2">{displayL2}</span>
+            <div style={gapStyle('120px')}><div style={dashedLine}></div></div>
+            <div style={cellStyle('80px', '120px', 'tbr')}>
+              <span style={{ fontSize: '26px', fontWeight: 'bold', color: '#333' }}>L2</span>
+              <span style={{ fontSize: '14px', color: '#333', marginTop: '2px' }}>{displayL2}</span>
             </div>
           </div>
-
-          {/* BAGIAN 3: FLAP BAWAH */}
-          <div className="flex relative">
-            <div className={`${wJoint}`} />
-            <FoldGap heightClass={hFlap} isBody={false} />
-            {/* Flap Bawah 1 - P1 (kosong) */}
-            <div className={`${wP} ${hFlap} border-b border-l border-r border-black flex items-center justify-center`}>
-              <span className="text-xs text-gray-400"></span>
-            </div>
-            <FoldGap heightClass={hFlap} isBody={false} />
-            {/* Flap Bawah 2 - L1 (kosong) */}
-            <div className={`${wL} ${hFlap} border-b border-l border-r border-black flex items-center justify-center`}>
-              <span className="text-xs text-gray-400"></span>
-            </div>
-            <FoldGap heightClass={hFlap} isBody={false} />
-            {/* Flap Bawah 3 - P2 (kosong) */}
-            <div className={`${wP} ${hFlap} border-b border-l border-r border-black flex items-center justify-center`}>
-              <span className="text-xs text-gray-400"></span>
-            </div>
-            <FoldGap heightClass={hFlap} isBody={false} />
-            {/* Flap Bawah 4 - L2 (kosong) */}
-            <div className={`${wL} ${hFlap} border-b border-l border-r border-black flex items-center justify-center`}>
-              <span className="text-xs text-gray-400"></span>
-            </div>
-            {/* Garis putus-putus titik potong 3 */}
-            <div className="absolute top-0 left-[calc(3rem+0.75rem)] right-0 h-px border-t border-dashed border-gray-600" />
-            <span className="absolute top-3 right-9 -translate-y-1/2 bg-white px-2 text-xs text-gray-600">
-              titik potong 3: {metrics?.titikPotong3 || displayFlap}mm
-            </span>
+          {/* Flap Bawah */}
+          <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+            <div style={{ width: '45px', height: '50px' }}></div>
+            <div style={gapStyle('50px')}></div>
+            <div style={cellStyle('120px', '50px', 'blr')}></div>
+            <div style={gapStyle('50px')}></div>
+            <div style={cellStyle('80px', '50px', 'blr')}></div>
+            <div style={gapStyle('50px')}></div>
+            <div style={cellStyle('120px', '50px', 'blr')}></div>
+            <div style={gapStyle('50px')}></div>
+            <div style={cellStyle('80px', '50px', 'blr')}></div>
           </div>
         </div>
-        
-        {/* === GARIS DIMENSI (ABSOLUTE) === */}
-        {/* Dimensi Vertikal */}
-        <DimensionLine 
-          text={`Tinggi (T): ${tinggi}mm`} 
-          direction="vertical" 
-          className="left-[-4rem] top-[6rem] h-64" 
-        />
-        
-        {/* Dimensi Horizontal */}
-        <DimensionLine 
-          text={`Joint: ${displayJoint}mm`} 
-          direction="horizontal" 
-          className="bottom-[-3rem] left-0 w-12" 
-        />
-        <DimensionLine 
-          text={`P: ${displayP1}mm`} 
-          direction="horizontal" 
-          className="top-[-2rem] left-[calc(3rem+0.75rem)] w-48" 
-        />
-        <DimensionLine 
-          text={`L: ${displayL1}mm`} 
-          direction="horizontal" 
-          className="top-[-2rem] left-[calc(3rem+0.75rem+12rem+0.75rem)] w-32" 
-        />
-        <DimensionLine 
-          text={`P: ${displayP2}mm`} 
-          direction="horizontal" 
-          className="top-[-2rem] left-[calc(3rem+0.75rem+12rem+0.75rem+8rem+0.75rem)] w-48" 
-        />
-        <DimensionLine 
-          text={`L: ${displayL2}mm`} 
-          direction="horizontal" 
-          className="top-[-2rem] left-[calc(3rem+0.75rem+12rem+0.75rem+8rem+0.75rem+12rem+0.75rem)] w-32" 
-        />
-        
-        {/* Dimensi Panjang Sheet Pola (bawah) */}
-        <DimensionLine 
-          text={`Panjang Sheet Pola: ${panjangSheetPola}mm`} 
-          direction="horizontal" 
-          className="bottom-[-5rem] left-0 w-[calc(3rem+0.75rem+12rem+0.75rem+8rem+0.75rem+12rem+0.75rem+8rem)]" 
-        />
-        
-        {/* Dimensi Lebar Sheet Pola (kanan) */}
-        <DimensionLine 
-          text={`Lebar Sheet Pola: ${lebarSheetPola}mm`} 
-          direction="vertical" 
-          className="right-[-4rem] top-0 h-[calc(6rem+16rem+6rem)]" 
-        />
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', padding: '5px 12px', borderTop: '2px solid #000', backgroundColor: '#f9f9f9', fontSize: '11px' }}>
+        <span><b>Joint:</b> {displayJoint}mm</span>
+        <span><b>Sheet Pola:</b> {panjangSheetPola} x {lebarSheetPola}mm</span>
+        <span><b>Titik Potong:</b> {titikPotong}mm</span>
       </div>
     </div>
   );
 };
+
+// ═══════════════════════════════════════════════════════════════
+// COMPONENT TABLE
+// ═══════════════════════════════════════════════════════════════
+const ComponentTable = ({ title, items, hasLubang = false, formatPaperSpec }) => {
+  if (!items || items.length === 0) return null;
+  const cols = hasLubang ? '75px 65px 50px 40px 40px' : '85px 70px 55px 45px';
+  const prefix = title === "LAYER" ? "Layer" : title === "PAD" ? "Pad" : title.includes("PANJANG") ? "PP" : "PL";
+
+  return (
+    <div style={{ border: '1.5px solid #000', marginBottom: '3px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: cols, fontWeight: 'bold', fontSize: '9px', borderBottom: '1.5px solid #000', backgroundColor: '#f0f0f0' }}>
+        <div style={{ padding: '2px', borderRight: '1px solid #000', textAlign: 'center' }}>{title}</div>
+        <div style={{ padding: '2px', borderRight: '1px solid #000', textAlign: 'center' }}>UKURAN</div>
+        <div style={{ padding: '2px', borderRight: '1px solid #000', textAlign: 'center' }}>FLUTE</div>
+        {hasLubang && <div style={{ padding: '2px', borderRight: '1px solid #000', textAlign: 'center' }}>LBG</div>}
+        <div style={{ padding: '2px', textAlign: 'center' }}>QTY</div>
+      </div>
+      {items.map((item, i) => {
+        const ps = formatPaperSpec(item.innerPaper, item.mediumPaper, item.outerPaper);
+        return (
+          <div key={i} style={{ borderBottom: i < items.length - 1 ? '1px solid #000' : 'none' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: cols, fontSize: '9px' }}>
+              <div style={{ padding: '2px', borderRight: '1px solid #000', textAlign: 'center', fontWeight: '600' }}>{prefix} {i + 1}</div>
+              <div style={{ padding: '2px', borderRight: '1px solid #000', textAlign: 'center' }}>{item.ukuran || "-"}</div>
+              <div style={{ padding: '2px', borderRight: '1px solid #000', textAlign: 'center' }}>{item.flute?.kode_flute || "-"}</div>
+              {hasLubang && <div style={{ padding: '2px', borderRight: '1px solid #000', textAlign: 'center' }}>{item.jumlah_lubang || "-"}</div>}
+              <div style={{ padding: '2px', textAlign: 'center' }}>{item.qty || "-"}</div>
+            </div>
+            {ps.hasData && (
+              <div style={{ display: 'grid', gridTemplateColumns: '60px 1fr', backgroundColor: '#f9f9f9', borderTop: '1px solid #000', fontSize: '8px' }}>
+                <div style={{ padding: '2px', borderRight: '1px solid #000', textAlign: 'center', fontWeight: '600', backgroundColor: '#f0f0f0' }}>Paper</div>
+                <div style={{ padding: '2px' }}>I:{ps.inner} | M:{ps.medium} | O:{ps.outer}</div>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
+// INFO ROW & CHECKLIST
+// ═══════════════════════════════════════════════════════════════
+const InfoRow = ({ label, value, children }) => (
+  <div style={{ display: 'grid', gridTemplateColumns: '105px 5px 1fr', alignItems: 'center', padding: '2px 0', borderBottom: '1px solid #000', fontSize: '10px' }}>
+    <span style={{ fontWeight: '600', fontSize: '9px' }}>{label}</span>
+    <span style={{ textAlign: 'center', fontSize: '9px' }}>:</span>
+    {children || <span style={{ fontSize: '10px', fontWeight: '500' }}>{value}</span>}
+  </div>
+);
+
+const ChecklistItem = ({ label, checked, noBorder = false }) => (
+  <div style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '2px 3px', borderBottom: noBorder ? 'none' : '1px solid #000' }}>
+    <input type="checkbox" checked={checked} readOnly style={{ width: '11px', height: '11px' }} />
+    <label style={{ fontWeight: '600', fontSize: '9px' }}>{label}</label>
+  </div>
+);
+
+// ═══════════════════════════════════════════════════════════════
+// MAIN COMPONENT
+// ═══════════════════════════════════════════════════════════════
 export default function PrintMCBoxPage() {
   const token = localStorage.getItem("token");
   const [orders, setOrders] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [pdfLoading, setPdfLoading] = useState(false);
 
-useEffect(() => {
-  fetchAllOrders();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-}, []);
+  useEffect(() => { fetchAllOrders(); }, []);
 
-  // Set initial index based on defaultPrintNoPo from localStorage
   useEffect(() => {
     if (orders.length > 0) {
       const defaultNoPo = localStorage.getItem('defaultPrintNoPo');
       if (defaultNoPo) {
         const index = orders.findIndex(order => order.no_po === defaultNoPo);
-        if (index !== -1) {
-          setCurrentIndex(index);
-        }
+        if (index !== -1) setCurrentIndex(index);
       }
     }
   }, [orders]);
@@ -271,109 +185,75 @@ useEffect(() => {
     try {
       setLoading(true);
       const response = await getOrders(token, { page: 1, limit: 1000, search: "" });
-      console.log("📦 Orders data:", response.items);
       setOrders(response.items || []);
       setError(null);
     } catch (err) {
-      console.error("Error fetching orders:", err);
       setError(err.message);
     } finally {
       setLoading(false);
     }
   };
 
-  const handlePrevious = () => {
-    if (currentIndex > 0) {
-      setCurrentIndex(currentIndex - 1);
+  const handleOrderSelect = (e) => {
+    const index = orders.findIndex(order => order.no_po === e.target.value);
+    if (index !== -1) setCurrentIndex(index);
+  };
+
+  const formatPaperSpecDetail = (innerPaper, mediumPaper, outerPaper) => ({
+    inner: innerPaper ? `${innerPaper.code || innerPaper.name || '-'}` : '-',
+    medium: mediumPaper ? `${mediumPaper.code || mediumPaper.name || '-'}` : '-',
+    outer: outerPaper ? `${outerPaper.code || outerPaper.name || '-'}` : '-',
+    hasData: innerPaper || mediumPaper || outerPaper
+  });
+
+  const handleExportPDF = async () => {
+    const currentOrder = orders[currentIndex];
+    if (!currentOrder) { alert('Tidak ada order!'); return; }
+    
+    setPdfLoading(true);
+    
+    try {
+      document.querySelectorAll('.no-print').forEach(el => el.style.display = 'none');
+      await new Promise(r => setTimeout(r, 150));
+
+      const element = document.querySelector('.print-page');
+      
+      const opt = {
+        margin: [2, 2, 2, 2],
+        filename: `MC-${currentOrder.no_mc || 'export'}-${new Date().toISOString().split('T')[0]}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, logging: false, backgroundColor: '#ffffff', windowWidth: 1180 },
+        jsPDF: { unit: 'mm', format: [330, 210], orientation: 'landscape', compress: true }
+      };
+      
+      await html2pdf().set(opt).from(element).save();
+      document.querySelectorAll('.no-print').forEach(el => el.style.display = '');
+      alert('✅ PDF berhasil didownload!');
+    } catch (err) {
+      console.error('PDF error:', err);
+      alert('❌ Gagal: ' + err.message);
+    } finally {
+      setPdfLoading(false);
     }
   };
 
-  const handleNext = () => {
-    if (currentIndex < orders.length - 1) {
-      setCurrentIndex(currentIndex + 1);
-    }
-  };
-
-  const handlePrint = () => {
-    window.print();
-  };
-
-  const handleOrderSelect = (event) => {
-    const selectedNoPo = event.target.value;
-    const index = orders.findIndex(order => order.no_po === selectedNoPo);
-    if (index !== -1) {
-      setCurrentIndex(index);
-    }
-  };
-
-  // ✅ NEW: Helper function untuk detail paper spec dengan relasi lengkap
-  const formatPaperSpecDetail = (innerPaper, mediumPaper, outerPaper) => {
-    return {
-      inner: innerPaper ? `${innerPaper.code || innerPaper.name || '-'}` : '-',
-      medium: mediumPaper ? `${mediumPaper.code || mediumPaper.name || '-'}` : '-',
-      outer: outerPaper ? `${outerPaper.code || outerPaper.name || '-'}` : '-',
-      hasData: innerPaper || mediumPaper || outerPaper
-    };
-  };
-
-  // ✅ NEW: Helper function untuk determine checklist state dari mastercard data
   const getChecklistState = (mc) => {
-    const checklist = {
-      stitching: false,
-      lem: false,
-      lepas: false,
-      taliRafia: false,
-      strappingBand: false,
-      lepasTir: false
-    };
-
-    if (!mc) return checklist;
-
-    // Parse dari joint_type
-    const jointType = (mc.joint_type || '').toLowerCase();
-    if (jointType.includes('stitch')) checklist.stitching = true;
-    if (jointType.includes('lem') || jointType.includes('glue')) checklist.lem = true;
-    if (jointType.includes('lepas')) checklist.lepas = true;
-
-    // Parse dari type_packing
-    const typePacking = (mc.type_packing || '').toLowerCase();
-    if (typePacking.includes('rafia') || typePacking.includes('tali')) checklist.taliRafia = true;
-    if (typePacking.includes('strapping') || typePacking.includes('band')) checklist.strappingBand = true;
-    if (typePacking.includes('lepas') || typePacking.includes('tir')) checklist.lepasTir = true;
-
-    return checklist;
+    const c = { stitching: false, lem: false, lepas: false, taliRafia: false, strappingBand: false, lepasTir: false };
+    if (!mc) return c;
+    const j = (mc.joint_type || '').toLowerCase();
+    const p = (mc.type_packing || '').toLowerCase();
+    if (j.includes('stitch')) c.stitching = true;
+    if (j.includes('lem') || j.includes('glue')) c.lem = true;
+    if (j.includes('lepas')) c.lepas = true;
+    if (p.includes('rafia') || p.includes('tali')) c.taliRafia = true;
+    if (p.includes('strapping') || p.includes('band')) c.strappingBand = true;
+    if (p.includes('lepas') || p.includes('tir')) c.lepasTir = true;
+    return c;
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
-          <p className="mt-4 text-gray-600">Memuat data orders...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="p-6">
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-          <p className="text-red-700">Error: {error}</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (orders.length === 0) {
-    return (
-      <div className="p-6">
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-          <p className="text-yellow-700">Tidak ada data order untuk dicetak</p>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}><p>Memuat data...</p></div>;
+  if (error) return <div style={{ padding: '24px' }}><div style={{ backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '16px', color: '#b91c1c' }}>Error: {error}</div></div>;
+  if (orders.length === 0) return <div style={{ padding: '24px' }}><div style={{ backgroundColor: '#fefce8', border: '1px solid #fef08a', borderRadius: '8px', padding: '16px', color: '#a16207' }}>Tidak ada data order</div></div>;
 
   const currentOrder = orders[currentIndex];
   const mc = currentOrder?.mastercard;
@@ -381,458 +261,204 @@ useEffect(() => {
   const metrics = calculateCardboardMetrics(mc);
 
   return (
-    <div className="print-container">
-      {/* Dropdown Navigation - Top Left */}
-      <div className="no-print bg-white shadow-md p-4 mb-4 sticky top-0 z-10">
-        <div className="flex items-center gap-2 max-w-7xl mx-auto">
-          <label htmlFor="order-select" className="text-sm font-medium text-gray-700">
-            Pilih Order:
-          </label>
-          <select
-            id="order-select"
-            value={currentOrder?.no_po || ''}
-            onChange={handleOrderSelect}
-            className="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-          >
-            {orders.map((order) => (
-              <option key={order.id} value={order.no_po}>
-                {order.no_po} - {order.mastercard?.customer?.name || 'N/A'} - {order.mastercard?.nama_barang || 'N/A'}
-              </option>
-            ))}
+    <div style={{ backgroundColor: '#f5f5f5', minHeight: '100vh', padding: 0 }}>
+      {/* Navigation */}
+      <div className="no-print" style={{ backgroundColor: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', padding: '12px', marginBottom: '12px', position: 'sticky', top: 0, zIndex: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', maxWidth: '1180px', margin: '0 auto' }}>
+          <label style={{ fontSize: '13px', fontWeight: '500', color: '#374151' }}>Pilih Order:</label>
+          <select value={currentOrder?.no_po || ''} onChange={handleOrderSelect} style={{ padding: '6px 10px', border: '1px solid #d1d5db', borderRadius: '6px', minWidth: '280px' }}>
+            {orders.map(o => <option key={o.id} value={o.no_po}>{o.no_po} - {o.mastercard?.customer?.name || 'N/A'}</option>)}
           </select>
-          <span className="ml-4 text-sm text-gray-600">
-            Order {currentIndex + 1} of {orders.length}
-          </span>
+          <span style={{ marginLeft: '12px', fontSize: '13px', color: '#6b7280' }}>Order {currentIndex + 1} / {orders.length}</span>
         </div>
       </div>
 
-      {/* Floating Action Buttons - Right Center */}
-      <div className="no-print fixed right-6 top-1/2 transform -translate-y-1/2 z-20 flex flex-col gap-3">
-        {/* Print Button */}
-        <button
-          onClick={handlePrint}
-          className="w-24 h-24 bg-gray-400 text-white rounded-2xl hover:bg-gray-500 shadow-lg flex items-center justify-center text-xl font-semibold transition-all"
-          title="Print"
-        >
-          Print
+{/* Floating Buttons - VERTICAL LAYOUT */}
+      <div className="no-print" style={{ 
+        position: 'fixed', 
+        right: '20px', 
+        top: '50%', 
+        transform: 'translateY(-50%)', 
+        zIndex: 20, 
+        display: 'flex', 
+        flexDirection: 'column',  // Sudah vertical
+        gap: '10px' 
+      }}>
+        <button onClick={() => window.print()} style={{ 
+          width: '70px', 
+          height: '70px', 
+          backgroundColor: '#6b7280', 
+          color: '#fff', 
+          borderRadius: '14px', 
+          border: 'none', 
+          cursor: 'pointer', 
+          fontSize: '14px', 
+          fontWeight: '600', 
+          boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '2px'
+        }}>
+          <span style={{ fontSize: '20px' }}>🖨️</span>
+          <span>Print</span>
         </button>
         
-        {/* Previous Button */}
-        <button
-          onClick={handlePrevious}
-          disabled={currentIndex === 0}
-          className="w-24 h-24 bg-gray-400 text-white rounded-2xl hover:bg-gray-500 disabled:opacity-30 disabled:cursor-not-allowed shadow-lg flex items-center justify-center transition-all"
-          title="Previous Order"
-        >
-          <svg 
-            className="w-12 h-12" 
-            fill="none" 
-            stroke="currentColor" 
-            viewBox="0 0 24 24"
-          >
-            <path 
-              strokeLinecap="round" 
-              strokeLinejoin="round" 
-              strokeWidth={3} 
-              d="M5 15l7-7 7 7" 
-            />
-          </svg>
+        <button onClick={handleExportPDF} disabled={pdfLoading} style={{ 
+          width: '70px', 
+          height: '70px', 
+          backgroundColor: pdfLoading ? '#9ca3af' : '#22c55e', 
+          color: '#fff', 
+          borderRadius: '14px', 
+          border: 'none', 
+          cursor: pdfLoading ? 'not-allowed' : 'pointer', 
+          fontSize: '14px', 
+          fontWeight: '600', 
+          boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '2px'
+        }}>
+          <span style={{ fontSize: '20px' }}>{pdfLoading ? '⏳' : '📄'}</span>
+          <span>{pdfLoading ? 'Wait' : 'PDF'}</span>
         </button>
         
-        {/* Next Button */}
-        <button
-          onClick={handleNext}
-          disabled={currentIndex === orders.length - 1}
-          className="w-24 h-24 bg-gray-400 text-white rounded-2xl hover:bg-gray-500 disabled:opacity-30 disabled:cursor-not-allowed shadow-lg flex items-center justify-center transition-all"
-          title="Next Order"
-        >
-          <svg 
-            className="w-12 h-12" 
-            fill="none" 
-            stroke="currentColor" 
-            viewBox="0 0 24 24"
-          >
-            <path 
-              strokeLinecap="round" 
-              strokeLinejoin="round" 
-              strokeWidth={3} 
-              d="M19 9l-7 7-7-7" 
-            />
-          </svg>
-        </button>
+        <button onClick={() => currentIndex > 0 && setCurrentIndex(currentIndex - 1)} disabled={currentIndex === 0} style={{ 
+          width: '70px', 
+          height: '50px', 
+          backgroundColor: '#6b7280', 
+          color: '#fff', 
+          borderRadius: '14px', 
+          border: 'none', 
+          cursor: currentIndex === 0 ? 'not-allowed' : 'pointer', 
+          opacity: currentIndex === 0 ? 0.3 : 1, 
+          fontSize: '24px',
+          boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
+        }}>▲</button>
+        
+        <button onClick={() => currentIndex < orders.length - 1 && setCurrentIndex(currentIndex + 1)} disabled={currentIndex === orders.length - 1} style={{ 
+          width: '70px', 
+          height: '50px', 
+          backgroundColor: '#6b7280', 
+          color: '#fff', 
+          borderRadius: '14px', 
+          border: 'none', 
+          cursor: currentIndex === orders.length - 1 ? 'not-allowed' : 'pointer', 
+          opacity: currentIndex === orders.length - 1 ? 0.3 : 1, 
+          fontSize: '24px',
+          boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
+        }}>▼</button>
       </div>
 
-
-      {/* Print Template */}
-      <div className="print-page">
+      {/* ═══════════════════════════════════════════════════════════════
+          PRINT PAGE - MAXIMIZED F4 LANDSCAPE (330mm x 210mm)
+          ═══════════════════════════════════════════════════════════════ */}
+      <div className="print-page" style={{ maxWidth: '1180px', margin: '0 auto', backgroundColor: '#fff', padding: '10px', boxShadow: '0 0 10px rgba(0,0,0,0.1)' }}>
+        
         {/* Header */}
-        <div className="header-section">
-          <div className="header-left">
-            <span className="label">NO FILM :</span>
-          </div>
-          <div className="header-right">
-            <span className="label">NO. MC</span>
-            <span className="value-large">{currentOrder?.no_mc || "-"}</span>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '2px solid #000', padding: '4px 8px', marginBottom: '4px' }}>
+          <div style={{ flex: 1, fontSize: '11px' }}><b>NO FILM :</b></div>
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+            <span style={{ fontWeight: '600', fontSize: '11px' }}>NO. MC</span>
+            <span style={{ fontSize: '18px', fontWeight: 'bold', padding: '2px 10px', border: '2px solid #000' }}>{currentOrder?.no_mc || "-"}</span>
           </div>
         </div>
 
-        {/* Main Content Grid */}
-        <div className="main-grid">
+        {/* Main Grid */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1.35fr 0.9fr', gap: '5px', border: '2px solid #000', padding: '5px', marginBottom: '4px' }}>
+          
           {/* Left Column */}
-          <div className="left-column">
-            {/* Customer Info */}
-            <div className="info-row">
-              <span className="label">CUSTOMER</span>
-              <span className="separator">:</span>
-              <span className="value">{mc?.customer?.name || "-"}</span>
-            </div>
-            <div className="info-row">
-              <span className="label">NAMA BARANG</span>
-              <span className="separator">:</span>
-              <span className="value">{mc?.nama_barang || "-"}</span>
-            </div>
-            <div className="info-row">
-              <span className="label">TYPE BOX</span>
-              <span className="separator">:</span>
-              <span className="value">{mc?.typeBox?.code || "-"}</span>
-            </div>
-            <div className="info-row">
-              <span className="label">FLUTE & SUBSTANCE</span>
-              <span className="separator">:</span>
-              <span className="value">{mc?.flute?.kode_flute || "-"}</span>
-            </div>
-
-            {/* Ukuran */}
-            <div className="info-row">
-              <span className="label">UKURAN DALAM</span>
-              <span className="separator">:</span>
-              <span className="value">
-                {mc?.panjang || 0} × {mc?.lebar || 0} × {mc?.tinggi || 0} mm
-              </span>
-            </div>
-            <div className="info-row">
-              <span className="label">UKURAN SHEET NETTO</span>
-              <span className="separator">:</span>
-              <span className="value">{metrics.ukuranSheetNetto}</span>
-            </div>
-            <div className="info-row">
-            <span className="label">SCORER</span>
-            <span className="separator">:</span>
-            <span className="value">{metrics.scorer}</span>
-          </div>
-            <div className="info-row">
-              <span className="label">UK. PESAN SHEET</span>
-              <span className="separator">:</span>
-              <div className="ukuran-grid">
-                <span>P</span>
-                <span className="value-box">-</span>
-                <span>X</span>
-                <span>L</span>
-                <span className="value-box">-</span>
+          <div style={{ borderRight: '2px solid #000', paddingRight: '5px' }}>
+            <InfoRow label="CUSTOMER" value={mc?.customer?.name || "-"} />
+            <InfoRow label="NAMA BARANG" value={mc?.nama_barang || "-"} />
+            <InfoRow label="TYPE BOX" value={mc?.typeBox?.code || "-"} />
+            <InfoRow label="FLUTE & SUBSTANCE" value={mc?.flute?.kode_flute || "-"} />
+            <InfoRow label="UKURAN DALAM" value={`${mc?.panjang || 0} × ${mc?.lebar || 0} × ${mc?.tinggi || 0} mm`} />
+            <InfoRow label="UKURAN SHEET NETTO" value={metrics.ukuranSheetNetto} />
+            <InfoRow label="SCORER" value={metrics.scorer} />
+            <InfoRow label="UK. PESAN SHEET">
+              <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                <span style={{ fontSize: '10px' }}>P</span>
+                <span style={{ border: '1.5px solid #000', padding: '1px 6px', minWidth: '32px', textAlign: 'center', fontWeight: '600', fontSize: '10px' }}>-</span>
+                <span style={{ fontSize: '10px' }}>X L</span>
+                <span style={{ border: '1.5px solid #000', padding: '1px 6px', minWidth: '32px', textAlign: 'center', fontWeight: '600', fontSize: '10px' }}>-</span>
               </div>
-            </div>
+            </InfoRow>
 
-            {/* ✅ IMPROVED: Layer/Pad/Partisi Section dengan Table Layout */}
-            <div className="optional-data-section">
-              <h3 className="optional-data-title">KOMPONEN TAMBAHAN</h3>
-              
-              {/* LAYERS */}
-              {mc?.layers && mc.layers.length > 0 && (
-                <div className="component-table">
-                  <div className="component-table-header">
-                    <div className="col-component">LAYER</div>
-                    <div className="col-ukuran">UKURAN</div>
-                    <div className="col-flute">FLUTE</div>
-                    <div className="col-qty">QTY</div>
-                  </div>
-                  {mc.layers.map((layer, index) => {
-                    const paperSpec = formatPaperSpecDetail(layer.innerPaper, layer.mediumPaper, layer.outerPaper);
-                    return (
-                      <div key={`layer-${index}`} className="component-table-row-wrapper">
-                        <div className="component-table-row">
-                          <div className="col-component">Layer {index + 1}</div>
-                          <div className="col-ukuran">{layer.ukuran || "-"}</div>
-                          <div className="col-flute">{layer.flute?.kode_flute || "-"}</div>
-                          <div className="col-qty">{layer.qty || "-"}</div>
-                        </div>
-                        {paperSpec.hasData && (
-                          <div className="component-table-row-detail">
-                            <div className="paper-spec-label">Paper Spec</div>
-                            <div className="paper-spec-content">
-                              Inner: {paperSpec.inner} | Medium: {paperSpec.medium} | Outer: {paperSpec.outer}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* PADS */}
-              {mc?.pads && mc.pads.length > 0 && (
-                <div className="component-table">
-                  <div className="component-table-header">
-                    <div className="col-component">PAD</div>
-                    <div className="col-ukuran">UKURAN</div>
-                    <div className="col-flute">FLUTE</div>
-                    <div className="col-qty">QTY</div>
-                  </div>
-                  {mc.pads.map((pad, index) => {
-                    const paperSpec = formatPaperSpecDetail(pad.innerPaper, pad.mediumPaper, pad.outerPaper);
-                    return (
-                      <div key={`pad-${index}`} className="component-table-row-wrapper">
-                        <div className="component-table-row">
-                          <div className="col-component">Pad {index + 1}</div>
-                          <div className="col-ukuran">{pad.ukuran || "-"}</div>
-                          <div className="col-flute">{pad.flute?.kode_flute || "-"}</div>
-                          <div className="col-qty">{pad.qty || "-"}</div>
-                        </div>
-                        {paperSpec.hasData && (
-                          <div className="component-table-row-detail">
-                            <div className="paper-spec-label">Paper Spec</div>
-                            <div className="paper-spec-content">
-                              Inner: {paperSpec.inner} | Medium: {paperSpec.medium} | Outer: {paperSpec.outer}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* PARTISI PANJANG */}
-              {mc?.partisiPanjang && mc.partisiPanjang.length > 0 && (
-                <div className="component-table">
-                  <div className="component-table-header">
-                    <div className="col-component">PARTISI PANJANG</div>
-                    <div className="col-ukuran">UKURAN</div>
-                    <div className="col-flute">FLUTE</div>
-                    <div className="col-lubang">LUBANG</div>
-                    <div className="col-qty">QTY</div>
-                  </div>
-                  {mc.partisiPanjang.map((partisi, index) => {
-                    const paperSpec = formatPaperSpecDetail(partisi.innerPaper, partisi.mediumPaper, partisi.outerPaper);
-                    return (
-                      <div key={`pp-${index}`} className="component-table-row-wrapper">
-                        <div className="component-table-row">
-                          <div className="col-component">PP {index + 1}</div>
-                          <div className="col-ukuran">{partisi.ukuran || "-"}</div>
-                          <div className="col-flute">{partisi.flute?.kode_flute || "-"}</div>
-                          <div className="col-lubang">{partisi.jumlah_lubang || "-"}</div>
-                          <div className="col-qty">{partisi.qty || "-"}</div>
-                        </div>
-                        {paperSpec.hasData && (
-                          <div className="component-table-row-detail">
-                            <div className="paper-spec-label">Paper Spec</div>
-                            <div className="paper-spec-content">
-                              Inner: {paperSpec.inner} | Medium: {paperSpec.medium} | Outer: {paperSpec.outer}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* PARTISI LEBAR */}
-              {mc?.partisiLebar && mc.partisiLebar.length > 0 && (
-                <div className="component-table">
-                  <div className="component-table-header">
-                    <div className="col-component">PARTISI LEBAR</div>
-                    <div className="col-ukuran">UKURAN</div>
-                    <div className="col-flute">FLUTE</div>
-                    <div className="col-lubang">LUBANG</div>
-                    <div className="col-qty">QTY</div>
-                  </div>
-                  {mc.partisiLebar.map((partisi, index) => {
-                    const paperSpec = formatPaperSpecDetail(partisi.innerPaper, partisi.mediumPaper, partisi.outerPaper);
-                    return (
-                      <div key={`pl-${index}`} className="component-table-row-wrapper">
-                        <div className="component-table-row">
-                          <div className="col-component">PL {index + 1}</div>
-                          <div className="col-ukuran">{partisi.ukuran || "-"}</div>
-                          <div className="col-flute">{partisi.flute?.kode_flute || "-"}</div>
-                          <div className="col-lubang">{partisi.jumlah_lubang || "-"}</div>
-                          <div className="col-qty">{partisi.qty || "-"}</div>
-                        </div>
-                        {paperSpec.hasData && (
-                          <div className="component-table-row-detail">
-                            <div className="paper-spec-label">Paper Spec</div>
-                            <div className="paper-spec-content">
-                              Inner: {paperSpec.inner} | Medium: {paperSpec.medium} | Outer: {paperSpec.outer}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Message jika tidak ada komponen tambahan */}
-              {(!mc?.layers || mc.layers.length === 0) && 
-               (!mc?.pads || mc.pads.length === 0) && 
-               (!mc?.partisiPanjang || mc.partisiPanjang.length === 0) && 
-               (!mc?.partisiLebar || mc.partisiLebar.length === 0) && (
-                <div className="no-components-message">
-                  <p>Tidak ada komponen tambahan (Layer/Pad/Partisi)</p>
-                </div>
+            {/* Komponen Tambahan */}
+            <div style={{ marginTop: '4px', border: '1.5px solid #000', padding: '4px' }}>
+              <h3 style={{ fontWeight: 'bold', fontSize: '10px', textAlign: 'center', padding: '2px', border: '1.5px solid #000', marginBottom: '4px', backgroundColor: '#f0f0f0' }}>KOMPONEN TAMBAHAN</h3>
+              <ComponentTable title="LAYER" items={mc?.layers} formatPaperSpec={formatPaperSpecDetail} />
+              <ComponentTable title="PAD" items={mc?.pads} formatPaperSpec={formatPaperSpecDetail} />
+              <ComponentTable title="PARTISI P" items={mc?.partisiPanjang} hasLubang formatPaperSpec={formatPaperSpecDetail} />
+              <ComponentTable title="PARTISI L" items={mc?.partisiLebar} hasLubang formatPaperSpec={formatPaperSpecDetail} />
+              {(!mc?.layers?.length && !mc?.pads?.length && !mc?.partisiPanjang?.length && !mc?.partisiLebar?.length) && (
+                <p style={{ textAlign: 'center', padding: '6px', fontStyle: 'italic', fontSize: '9px' }}>Tidak ada komponen tambahan</p>
               )}
             </div>
           </div>
 
           {/* Right Column */}
-          <div className="right-column">
-            {/* Jumlah Cetakan */}
-            <div className="info-row">
-              <span className="label">JUMLAH CETAKAN</span>
-              <span className="separator">:</span>
-              <span className="value">{currentOrder?.qty || 0}</span>
-            </div>
+          <div>
+            <InfoRow label="JUMLAH CETAKAN" value={currentOrder?.qty || 0} />
+            <InfoRow label="WARNA 1" value={mc?.warna_1 || "-"} />
+            <InfoRow label="WARNA 2" value={mc?.warna_2 || "-"} />
+            <InfoRow label="WARNA 3" value={mc?.warna_3 || "-"} />
+            <InfoRow label="WARNA 4" value={mc?.warna_4 || "-"} />
+            <InfoRow label="JOINT/LAP" value={mc?.joint_type || "-"} />
+            <InfoRow label="JUMLAH PER IKAT" value={`${mc?.pcs_per_ikat || 20} PCS`} />
 
-            {/* Warna */}
-            <div className="info-row">
-              <span className="label">WARNA 1</span>
-              <span className="separator">:</span>
-              <span className="value">{mc?.warna_1 || "-"}</span>
-            </div>
-            <div className="info-row">
-              <span className="label">WARNA 2</span>
-              <span className="separator">:</span>
-              <span className="value">{mc?.warna_2 || "-"}</span>
-            </div>
-            <div className="info-row">
-              <span className="label">WARNA 3</span>
-              <span className="separator">:</span>
-              <span className="value">{mc?.warna_3 || "-"}</span>
-            </div>
-            <div className="info-row">
-              <span className="label">WARNA 4</span>
-              <span className="separator">:</span>
-              <span className="value">{mc?.warna_4 || "-"}</span>
-            </div>
-
-            {/* Joint/Lap */}
-            <div className="info-row">
-              <span className="label">JOINT/LAP</span>
-              <span className="separator">:</span>
-              <span className="value">{mc?.joint_type || "-"}</span>
-            </div>
-
-            {/* Jumlah Per Ikat */}
-            <div className="info-row">
-              <span className="label">JUMLAH PER IKAT</span>
-              <span className="separator">:</span>
-              <span className="value">{mc?.pcs_per_ikat || 20} PCS</span>
-            </div>
-
-            {/* ✅ IMPROVED: Checklist Options - Auto-populated dari data mastercard */}
-            <div className="checklist-section">
-              <h4 className="checklist-title">METODE PENYAMBUNGAN & PACKING</h4>
-              
-              <div className="checklist-item">
-                <input 
-                  type="checkbox" 
-                  id="stitching" 
-                  checked={checklistState.stitching}
-                  readOnly
-                />
-                <label htmlFor="stitching">STITCHING</label>
-              </div>
-              
-              <div className="checklist-item">
-                <input 
-                  type="checkbox" 
-                  id="lem" 
-                  checked={checklistState.lem}
-                  readOnly
-                />
-                <label htmlFor="lem">LEM</label>
-              </div>
-              
-              <div className="checklist-item">
-                <input 
-                  type="checkbox" 
-                  id="lepas" 
-                  checked={checklistState.lepas}
-                  readOnly
-                />
-                <label htmlFor="lepas">LEPAS</label>
-              </div>
-              
-              <div className="checklist-divider"></div>
-              
-              <div className="checklist-item">
-                <input 
-                  type="checkbox" 
-                  id="tali-rafia" 
-                  checked={checklistState.taliRafia}
-                  readOnly
-                />
-                <label htmlFor="tali-rafia">TALI RAFIA</label>
-              </div>
-              
-              <div className="checklist-item">
-                <input 
-                  type="checkbox" 
-                  id="strapping" 
-                  checked={checklistState.strappingBand}
-                  readOnly
-                />
-                <label htmlFor="strapping">STRAPPING BAND</label>
-              </div>
-              
-              <div className="checklist-item">
-                <input 
-                  type="checkbox" 
-                  id="lepas-tir" 
-                  checked={checklistState.lepasTir}
-                  readOnly
-                />
-                <label htmlFor="lepas-tir">LEPAS / TIR</label>
-              </div>
+            {/* Checklist */}
+            <div style={{ marginTop: '4px', border: '1.5px solid #000', padding: '4px' }}>
+              <h4 style={{ fontWeight: 'bold', fontSize: '10px', textAlign: 'center', padding: '2px', border: '1.5px solid #000', marginBottom: '4px', backgroundColor: '#f0f0f0' }}>METODE PENYAMBUNGAN & PACKING</h4>
+              <ChecklistItem label="STITCHING" checked={checklistState.stitching} />
+              <ChecklistItem label="LEM" checked={checklistState.lem} />
+              <ChecklistItem label="LEPAS" checked={checklistState.lepas} />
+              <div style={{ height: '1.5px', backgroundColor: '#000', margin: '3px 0' }} />
+              <ChecklistItem label="TALI RAFIA" checked={checklistState.taliRafia} />
+              <ChecklistItem label="STRAPPING BAND" checked={checklistState.strappingBand} />
+              <ChecklistItem label="LEPAS / TIR" checked={checklistState.lepasTir} noBorder />
             </div>
           </div>
         </div>
 
-        {/* Bottom Section - Petunjuk Produksi */}
-        <div className="production-section">
-          <div className="production-header">
-            <span className="label">PETUNJUK PRODUKSI</span>
-            <span className="value">{currentOrder?.no_mc || "-"}</span>
-            <span className="po-label">PS-{currentOrder?.no_po?.split('-')[1] || "0001"}</span>
+        {/* Production Section */}
+        <div style={{ border: '2px solid #000', padding: '3px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '3px 6px', borderBottom: '2px solid #000', marginBottom: '3px', backgroundColor: '#f0f0f0' }}>
+            <span style={{ fontWeight: '600', fontSize: '10px' }}>PETUNJUK PRODUKSI</span>
+            <span style={{ fontSize: '10px' }}>{currentOrder?.no_mc || "-"}</span>
+            <span style={{ fontWeight: 'bold', fontSize: '10px' }}>PS-{currentOrder?.no_po?.split('-')[1] || "0001"}</span>
           </div>
+          <BoxDiagram metrics={metrics} />
+        </div>
 
-          <div className="production-content">
-           <BoxDiagramV3 
-              panjang={mc?.panjang || 0} 
-              lebar={mc?.lebar || 0} 
-              tinggi={mc?.tinggi || 0}
-              metrics={metrics}  
-            />
+        {/* Footer */}
+        <div style={{ marginTop: '3px', padding: '4px 8px', border: '2px solid #000', backgroundColor: '#f9f9f9' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '9px' }}>
+            <span><b>Order NO PO:</b> {currentOrder?.no_po || "-"}</span>
+            <span><b>Harga:</b> Rp {currentOrder?.harga?.toLocaleString('id-ID') || 0}</span>
+            <span><b>Total:</b> Rp {((currentOrder?.harga || 0) * (currentOrder?.qty || 0)).toLocaleString('id-ID')}</span>
           </div>
         </div>
 
-        {/* Footer Info */}
-        <div className="footer-section no-print">
-          <div className="footer-info">
-            <p><strong>Order NO PO:</strong> {currentOrder?.no_po || "-"}</p>
-            <p><strong>Harga:</strong> Rp {currentOrder?.harga?.toLocaleString('id-ID') || 0}</p>
-            <p><strong>Total:</strong> Rp {((currentOrder?.harga || 0) * (currentOrder?.qty || 0)).toLocaleString('id-ID')}</p>
-            
-            {/* ✅ DEBUG MODE - Hapus setelah testing */}
-            <hr className="my-2" />
-            <p><strong>🔧 DEBUG - Metrics:</strong></p>
-            <p>Flute: {metrics.kodeFlute} | Type Box: {metrics.typeBoxCode}</p>
-            <p>P1: {metrics.p1} | L1: {metrics.l1} | P2: {metrics.p2} | L2: {metrics.l2}</p>
-            <p>Titik Potong: {metrics.scorer}</p>
-            <p>Sheet: {metrics.ukuranSheetNetto}</p>
-          </div>
+        {/* Debug - Screen Only */}
+        <div className="no-print" style={{ marginTop: '3px', padding: '3px', border: '1.5px solid #000', backgroundColor: '#fffbeb', fontSize: '8px' }}>
+          <b>DEBUG:</b> {metrics.kodeFlute} | {metrics.typeBoxCode} | P1:{metrics.p1} L1:{metrics.l1} P2:{metrics.p2} L2:{metrics.l2}
         </div>
       </div>
+
+      {/* Print Styles */}
+      <style>{`
+        @media print {
+          @page { size: 330mm 210mm; margin: 2mm; }
+          body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+          .no-print { display: none !important; }
+          .print-page { box-shadow: none !important; margin: 0 !important; padding: 2mm !important; max-width: 100% !important; }
+        }
+      `}</style>
     </div>
   );
 }
